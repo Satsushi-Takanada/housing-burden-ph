@@ -6,8 +6,10 @@ import {
   formatMetricValue,
   formatRegionLabel,
   formatSignedDeltaPts,
+  formatYearWithEst,
   getBurdenValue,
   getRankedBurdenForYear,
+  isEstimatedYear,
 } from '../lib/dataSelectors';
 import type { BurdenYear, IslandGroup, RegionId } from '../types/data';
 import { FigurePlate } from './FigurePlate';
@@ -279,6 +281,7 @@ export function HeroGapLedger({
 
   const activeInspectId = hoveredId ?? selectedRegionId;
   const inspectedRow = rows.find((r) => r.region.id === activeInspectId) ?? rows[0];
+  const isEstYear = isEstimatedYear('housingBurden', year);
 
   const meanX = xScale(aggregate.simpleMean);
 
@@ -300,7 +303,7 @@ export function HeroGapLedger({
             <th scope="col">Region</th>
             <th scope="col">Island Group</th>
             <th scope="col" className="num">
-              Housing Burden ({year})
+              Housing Burden ({formatYearWithEst('housingBurden', year)})
             </th>
             <th scope="col" className="num">
               vs. Regional Avg ({formatMetricValue('housingBurden', aggregate.simpleMean)})
@@ -346,6 +349,11 @@ export function HeroGapLedger({
           ))}
         </tbody>
       </table>
+      <p className="table-footnote">
+        Note: FIES survey years are 2009, 2012, 2015, 2018, and 2021. Inter-survey years
+        (2010–2011, 2013–2014, 2016–2017, 2019–2020) are estimated, and 2022–2023 values are
+        identical across all 17 regions (marked est.).
+      </p>
     </div>
   );
 
@@ -419,7 +427,7 @@ export function HeroGapLedger({
               ? `16 regions without NCR (NCR = ${formatMetricValue('housingBurden', ncrValue)} hidden so other regions are easier to compare). Click any dot to view that region below.`
               : 'All 17 Philippine regions grouped by island compared against the regional average. Click any dot to view that region below.'
           }
-          sourceLine="Source: Thesis workbook (All Data for Housing Burden.xlsx). Regional average is a simple average across included regions."
+          sourceLine="Source: Thesis workbook (All Data for Housing Burden.xlsx). Solid markers = FIES survey years (2009, 2012, 2015, 2018, 2021); hollow markers = estimated/carried-forward years (2022–2023 are identical across all 17 regions)."
           filenameBase={`figure-1-housing-burden-distribution-${year}${excludeNcr ? '-excl-ncr' : ''}`}
           svgRef={svgRef}
           toolbar={
@@ -668,18 +676,18 @@ export function HeroGapLedger({
                           width={radius * 2}
                           height={radius * 2}
                           transform={`rotate(45 ${dot.cx} ${dot.cy})`}
-                          fill={fill}
-                          stroke="#FFFDF9"
-                          strokeWidth={1.4}
+                          fill={isEstYear ? '#FFFDF9' : fill}
+                          stroke={isEstYear ? fill : '#FFFDF9'}
+                          strokeWidth={isEstYear ? 2.2 : 1.4}
                         />
                       ) : (
                         <circle
                           cx={dot.cx}
                           cy={dot.cy}
                           r={radius}
-                          fill={fill}
-                          stroke="#FFFDF9"
-                          strokeWidth={1.4}
+                          fill={isEstYear ? '#FFFDF9' : fill}
+                          stroke={isEstYear ? fill : '#FFFDF9'}
+                          strokeWidth={isEstYear ? 2.2 : 1.4}
                         />
                       )}
                     </g>

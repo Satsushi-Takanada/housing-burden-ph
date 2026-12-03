@@ -198,12 +198,12 @@ export const thesisConfig: ThesisConfig = {
       shortLabel: 'GRDP per capita',
       workbookSource: 'With GRDP per capita, Table 2 (rows 19–30)',
       yearsLabel: '2013–2023 (11 years)',
-      unitDisplay: 'Per person',
-      unitConfirmed: false,
+      unitDisplay: '₱, current prices',
+      unitConfirmed: true,
       definition:
-        '[I WILL FILL IN — Confirm price basis (current vs. constant prices), base year, and currency unit for GRDP per capita]',
+        'Gross Regional Domestic Product per person in Philippine pesos (₱), current prices.',
       constructionNote:
-        'Region I (Ilocos Region) is excluded from all GRDP per capita charts and summary statistics because its workbook cells increment strictly by +1 per year (59,312 to 59,322), indicating placeholder entries.',
+        'Region I (Ilocos Region) is omitted from GRDP per capita charts and averages due to placeholder +1/year workbook values (59,312 to 59,322).',
     },
     realGrdp: {
       key: 'realGrdp',
@@ -211,12 +211,12 @@ export const thesisConfig: ThesisConfig = {
       shortLabel: 'Real GRDP',
       workbookSource: 'With Real GRDP, Table 2 (rows 19–30)',
       yearsLabel: '2013–2023 (11 years)',
-      unitDisplay: 'Regional total',
-      unitConfirmed: false,
+      unitDisplay: '₱, constant 2018 prices',
+      unitConfirmed: true,
       definition:
-        '[I WILL FILL IN — Confirm exact unit and constant-price base year (2018 ratios vs. GRDP per capita suggest thousands of constant 2018 pesos)]',
+        'Total Gross Regional Domestic Product in Philippine pesos (₱) at constant 2018 prices (stored in thousand pesos in the workbook).',
       constructionNote:
-        'Includes all 17 regions (Ilocos Region does not exhibit the +1/year placeholder pattern in Real GRDP).',
+        'Includes all 17 regions. Workbook values are in thousand pesos (e.g., 4,339,858,704 thousand pesos = ₱4.34 trillion).',
     },
     inflation: {
       key: 'inflation',

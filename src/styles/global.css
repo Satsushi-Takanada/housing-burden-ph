@@ -607,6 +607,13 @@ a:hover {
   background: var(--bg-exclusion);
 }
 
+.table-footnote {
+  margin-top: 0.65rem;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
 /* ==========================================================================
    SCHEMATIC 17-REGION CARTOGRAM SECTION (Figure 2)
    ========================================================================== */

@@ -8,8 +8,11 @@ import {
   formatCorrelationR,
   formatExactTableValue,
   formatMetricValue,
+  formatPanelCountLabel,
   formatRegionLabel,
+  formatYearWithEst,
   getScatterDataset,
+  isEstimatedYear,
 } from '../lib/dataSelectors';
 import type { IslandGroup, MetricKey, PanelYear, RegionId } from '../types/data';
 import { FigurePlate } from './FigurePlate';
@@ -76,6 +79,7 @@ function buildReadableLogTicks(
 function ScatterGlyph({
   islandGroup,
   isNcr,
+  hollow,
   cx,
   cy,
   r,
@@ -85,6 +89,7 @@ function ScatterGlyph({
 }: {
   islandGroup: IslandGroup;
   isNcr: boolean;
+  hollow: boolean;
   cx: number;
   cy: number;
   r: number;
@@ -92,6 +97,9 @@ function ScatterGlyph({
   stroke: string;
   opacity: number;
 }): ReactNode {
+  const actualFill = hollow ? '#FFFDF9' : fill;
+  const actualStroke = hollow ? fill : stroke;
+  const sw = hollow ? 1.7 : 1.1;
   if (isNcr) {
     return (
       <rect
@@ -100,10 +108,11 @@ function ScatterGlyph({
         width={r * 2}
         height={r * 2}
         transform={`rotate(45 ${cx} ${cy})`}
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={1.3}
-        fillOpacity={opacity}
+        fill={actualFill}
+        stroke={actualStroke}
+        strokeWidth={hollow ? 1.9 : 1.3}
+        fillOpacity={hollow ? 0.95 : opacity}
+        strokeOpacity={opacity}
       />
     );
   }
@@ -113,10 +122,11 @@ function ScatterGlyph({
         cx={cx}
         cy={cy}
         r={r}
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={1.1}
-        fillOpacity={opacity}
+        fill={actualFill}
+        stroke={actualStroke}
+        strokeWidth={sw}
+        fillOpacity={hollow ? 0.95 : opacity}
+        strokeOpacity={opacity}
       />
     );
   }
@@ -127,20 +137,22 @@ function ScatterGlyph({
         y={cy - r}
         width={r * 2}
         height={r * 2}
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={1.1}
-        fillOpacity={opacity}
+        fill={actualFill}
+        stroke={actualStroke}
+        strokeWidth={sw}
+        fillOpacity={hollow ? 0.95 : opacity}
+        strokeOpacity={opacity}
       />
     );
   }
   return (
     <polygon
       points={`${cx},${cy - r - 1} ${cx - r - 1},${cy + r} ${cx + r + 1},${cy + r}`}
-      fill={fill}
-      stroke={stroke}
-      strokeWidth={1.1}
-      fillOpacity={opacity}
+      fill={actualFill}
+      stroke={actualStroke}
+      strokeWidth={sw}
+      fillOpacity={hollow ? 0.95 : opacity}
+      strokeOpacity={opacity}
     />
   );
 }
@@ -341,7 +353,7 @@ export function RelationshipScatterView({
             <th scope="col">Region</th>
             <th scope="col">Island Group</th>
             <th scope="col" className="num">
-              {varDoc.shortLabel}
+              {varDoc.shortLabel} ({varDoc.unitDisplay})
             </th>
             <th scope="col" className="num">
               Housing Burden
@@ -354,7 +366,7 @@ export function RelationshipScatterView({
               key={pt.key}
               className={pt.region.id === selectedRegionId ? 'row-selected' : undefined}
             >
-              <td className="mono">{pt.year}</td>
+              <td className="mono">{formatYearWithEst('housingBurden', pt.year)}</td>
               <td className="mono">{pt.region.code}</td>
               <td>{pt.region.name}</td>
               <td>{pt.region.islandGroup}</td>
@@ -364,6 +376,11 @@ export function RelationshipScatterView({
           ))}
         </tbody>
       </table>
+      <p className="table-footnote">
+        Note: Within 2013–2023, FIES housing burden survey years are 2015, 2018, and 2021; other
+        years are marked est. (2022–2023 identical across all 17 regions). Real GRDP workbook values
+        are in thousand ₱ (constant 2018 prices); GRDP per capita is in ₱ (current prices).
+      </p>
     </div>
   );
 
@@ -504,7 +521,7 @@ export function RelationshipScatterView({
                 r = {formatCorrelationR(scatter.activeCorr.rAllValid)}
               </div>
               <div className="ledger-sub mono">
-                {scatter.activeCorr.nAllValid} region-years
+                {formatPanelCountLabel(scatter.activeCorr.nAllValid, scope)}
               </div>
             </div>
 
@@ -522,7 +539,7 @@ export function RelationshipScatterView({
                 r = {formatCorrelationR(scatter.activeCorr.rExclNcr)}
               </div>
               <div className="ledger-sub mono">
-                {scatter.activeCorr.nExclNcr} region-years
+                {formatPanelCountLabel(scatter.activeCorr.nExclNcr, scope)}
               </div>
             </div>
 
@@ -565,6 +582,9 @@ export function RelationshipScatterView({
             <span>
               <strong style={{ color: GROUP_STYLE.Mindanao.color }}>▲</strong>{' '}
               {GROUP_STYLE.Mindanao.label}
+            </span>
+            <span>
+              <strong>●</strong> Solid = Survey year · <strong>○</strong> Hollow = Estimated year
             </span>
           </div>
 
@@ -833,6 +853,7 @@ export function RelationshipScatterView({
                     <ScatterGlyph
                       islandGroup={pt.region.islandGroup}
                       isNcr={isNcr}
+                      hollow={isEstimatedYear('housingBurden', pt.year)}
                       cx={cx}
                       cy={cy}
                       r={radius}
@@ -1084,7 +1105,8 @@ export function RelationshipScatterView({
             >
               <div>
                 <strong>
-                  {formatRegionLabel(hoveredPoint.region, 'full')} · {hoveredPoint.year}
+                  {formatRegionLabel(hoveredPoint.region, 'full')} ·{' '}
+                  {formatYearWithEst('housingBurden', hoveredPoint.year)}
                 </strong>{' '}
                 <span style={{ color: 'var(--ink-muted)' }}>
                   ({hoveredPoint.region.islandGroup})

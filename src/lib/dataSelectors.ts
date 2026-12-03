@@ -14,6 +14,43 @@ import type {
 export const FIES_BENCHMARK_YEARS: ReadonlySet<number> = new Set([2009, 2012, 2015, 2018, 2021]);
 export const CENSUS_BENCHMARK_YEARS: ReadonlySet<number> = new Set([2015, 2020]);
 
+/**
+ * Returns true if the year is estimated / interpolated or identical carry-forward
+ * rather than a confirmed survey/census benchmark year.
+ */
+export function isEstimatedYear(metric: MetricKey, year: number): boolean {
+  if (metric === 'housingBurden') {
+    return !FIES_BENCHMARK_YEARS.has(year);
+  }
+  if (metric === 'population') {
+    return !CENSUS_BENCHMARK_YEARS.has(year);
+  }
+  return false;
+}
+
+export function formatYearWithEst(metric: MetricKey, year: number): string {
+  return isEstimatedYear(metric, year) ? `${year} est.` : String(year);
+}
+
+/**
+ * Formats pooled or single-year observation counts without conflating
+ * survey benchmark years (2015, 2018, 2021 in 2013–2023) with estimated years.
+ */
+export function formatPanelCountLabel(
+  totalObs: number,
+  scope: 'pooled' | PanelYear
+): string {
+  if (scope !== 'pooled') {
+    const status = FIES_BENCHMARK_YEARS.has(scope) ? 'survey year' : 'est. year';
+    return `${totalObs} regions (${status})`;
+  }
+  // 2013–2023 has 11 years: 3 survey years (2015, 2018, 2021) + 8 estimated/unconfirmed years
+  const regionsCount = Math.round(totalObs / 11);
+  const surveyCount = regionsCount * 3;
+  const estCount = totalObs - surveyCount;
+  return `${totalObs} region-years (${surveyCount} survey, ${estCount} est.)`;
+}
+
 const fmtTwoDec = format(',.2f');
 const fmtOneDec = format(',.1f');
 const fmtInt = format(',.0f');
@@ -22,16 +59,20 @@ const fmtSignedPts = format('+.2f');
 const fmtMillions = format('.2f');
 
 export function formatMetricValue(metric: MetricKey, value: number | null): string {
-  if (value === null) return 'Excluded';
+  if (value === null) return 'n/a';
   switch (metric) {
     case 'housingBurden':
       return fmtTwoDec(value);
     case 'grdpPerCapita':
-      return fmtInt(value);
-    case 'realGrdp':
-      return value >= 1_000_000_000
-        ? `${fmtTwoDec(value / 1_000_000_000)}B`
-        : `${fmtOneDec(value / 1_000_000)}M`;
+      return `₱${fmtInt(value)}`;
+    case 'realGrdp': {
+      // Workbook stores Real GRDP in thousand Philippine pesos (constant 2018 prices)
+      const pesos = value * 1_000;
+      if (pesos >= 1_000_000_000_000) {
+        return `₱${fmtTwoDec(pesos / 1_000_000_000_000)}T`;
+      }
+      return `₱${fmtOneDec(pesos / 1_000_000_000)}B`;
+    }
     case 'inflation':
       return `${fmtOneDec(value)}%`;
     case 'population':
@@ -44,13 +85,15 @@ export function formatAxisTick(metric: MetricKey, value: number): string {
     case 'housingBurden':
       return fmtInt(value);
     case 'grdpPerCapita':
-      return value >= 1000 ? `${Math.round(value / 1000)}k` : fmtInt(value);
+      return value >= 1000 ? `₱${Math.round(value / 1000)}k` : `₱${fmtInt(value)}`;
     case 'realGrdp': {
-      if (value >= 1_000_000_000) {
-        const b = value / 1_000_000_000;
-        return Number.isInteger(Number(b.toFixed(1))) ? `${Math.round(b)}B` : `${fmtOneDec(b)}B`;
+      // Workbook values are in thousand pesos -> convert to ₱B / ₱T
+      const pesos = value * 1_000;
+      if (pesos >= 1_000_000_000_000) {
+        const t = pesos / 1_000_000_000_000;
+        return Number.isInteger(Number(t.toFixed(1))) ? `₱${Math.round(t)}T` : `₱${fmtOneDec(t)}T`;
       }
-      return `${Math.round(value / 1_000_000)}M`;
+      return `₱${Math.round(pesos / 1_000_000_000)}B`;
     }
     case 'inflation':
       return `${fmtOneDec(value)}%`;
@@ -92,16 +135,16 @@ export const MAP_ORDERED_REGION_IDS: Readonly<Record<'Luzon' | 'Visayas' | 'Mind
 };
 
 export function formatExactTableValue(metric: MetricKey, value: number | null): string {
-  if (value === null) return 'Excluded (placeholder)';
+  if (value === null) return 'n/a';
   switch (metric) {
     case 'housingBurden':
       return fmtTwoDec(value);
     case 'grdpPerCapita':
-      return fmtInt(value);
+      return `₱${fmtInt(value)}`;
     case 'realGrdp':
-      return fmtInt(value);
+      return `₱${fmtInt(value)}`;
     case 'inflation':
-      return fmtOneDec(value);
+      return `${fmtOneDec(value)}%`;
     case 'population':
       return fmtInt(value);
   }

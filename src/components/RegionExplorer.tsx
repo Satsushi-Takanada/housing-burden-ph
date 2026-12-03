@@ -5,15 +5,16 @@ import { line } from 'd3-shape';
 import { thesisConfig } from '../content/thesisConfig';
 import { housingDataset, getRegionMeta } from '../lib/dataset';
 import {
-  CENSUS_BENCHMARK_YEARS,
   FIES_BENCHMARK_YEARS,
   formatAxisTick,
   formatExactTableValue,
   formatMetricValue,
   formatRegionLabel,
   formatSignedDeltaPts,
+  formatYearWithEst,
   getMetricValue,
   getRegionMetricSeries,
+  isEstimatedYear,
 } from '../lib/dataSelectors';
 import type { BurdenYear, MetricKey, RegionId } from '../types/data';
 import { FigurePlate } from './FigurePlate';
@@ -239,21 +240,22 @@ function MiniCovariateChart({
         {/* Selected region solid line */}
         <path d={regPath} fill="none" stroke="#111315" strokeWidth={2.2} />
 
-        {/* Census benchmark dots on population */}
+        {/* Population markers: solid = Census years (2015, 2020); hollow = interpolated (est.) */}
         {metric === 'population' &&
-          validPoints
-            .filter((p) => CENSUS_BENCHMARK_YEARS.has(p.year))
-            .map((p) => (
+          validPoints.map((p) => {
+            const est = isEstimatedYear('population', p.year);
+            return (
               <circle
                 key={p.year}
                 cx={xScale(p.year)}
                 cy={yScale(p.value)}
-                r={3}
-                fill="#FFFDF9"
+                r={est ? 2.4 : 3.2}
+                fill={est ? '#FFFDF9' : '#111315'}
                 stroke="#111315"
-                strokeWidth={1.5}
+                strokeWidth={1.3}
               />
-            ))}
+            );
+          })}
 
         {/* Active year dot */}
         {activePoint && activePoint.value !== null && (
@@ -366,16 +368,16 @@ export function RegionExplorer({
               Regional Avg ({excludeNcr ? 16 : 17})
             </th>
             <th scope="col" className="num">
-              GRDP per Capita
+              GRDP per Capita (₱, current)
             </th>
             <th scope="col" className="num">
-              Real GRDP
+              Real GRDP (thousand ₱, 2018)
             </th>
             <th scope="col" className="num">
               Inflation (%)
             </th>
             <th scope="col" className="num">
-              Population
+              Population (persons)
             </th>
           </tr>
         </thead>
@@ -387,35 +389,41 @@ export function RegionExplorer({
             const realGrdp = yr >= 2013 ? getMetricValue('realGrdp', regionId, yr) : null;
             const inf = yr >= 2013 ? getMetricValue('inflation', regionId, yr) : null;
             const pop = yr >= 2013 ? getMetricValue('population', regionId, yr) : null;
+            const popEst = yr >= 2013 && isEstimatedYear('population', yr);
             return (
               <tr key={yr} className={yr === year ? 'row-selected' : undefined}>
-                <td className="mono">
-                  {yr}
-                  {FIES_BENCHMARK_YEARS.has(yr) ? ' *' : ''}
-                </td>
+                <td className="mono">{formatYearWithEst('housingBurden', yr)}</td>
                 <td className="num">{formatExactTableValue('housingBurden', hb)}</td>
                 <td className="num">{formatExactTableValue('housingBurden', hbMean)}</td>
                 <td className="num">
                   {yr < 2013
-                    ? '—'
+                    ? 'n/a'
                     : regionId === 1
-                      ? '—'
+                      ? 'n/a'
                       : formatExactTableValue('grdpPerCapita', grdpPc)}
                 </td>
                 <td className="num">
-                  {yr < 2013 ? '—' : formatExactTableValue('realGrdp', realGrdp)}
+                  {yr < 2013 ? 'n/a' : formatExactTableValue('realGrdp', realGrdp)}
                 </td>
                 <td className="num">
-                  {yr < 2013 ? '—' : formatExactTableValue('inflation', inf)}
+                  {yr < 2013 ? 'n/a' : formatExactTableValue('inflation', inf)}
                 </td>
                 <td className="num">
-                  {yr < 2013 ? '—' : formatExactTableValue('population', pop)}
+                  {yr < 2013
+                    ? 'n/a'
+                    : `${formatExactTableValue('population', pop)}${popEst ? ' (est.)' : ''}`}
                 </td>
               </tr>
             );
           })}
         </tbody>
       </table>
+      <p className="table-footnote">
+        Note: Indicators start in 2013 (n/a for 2009–2012). Housing burden survey years are 2009,
+        2012, 2015, 2018, and 2021; other years are marked est. (2022–2023 values are identical
+        across all 17 regions). Population is benchmarked to Census years (2015, 2020) and linearly
+        interpolated in other years.
+      </p>
     </div>
   );
 
@@ -557,10 +565,10 @@ export function RegionExplorer({
               {/* Selected region trajectory */}
               <path d={regionPath} fill="none" stroke="#111315" strokeWidth={2.6} />
 
-              {/* Interactive year points */}
+              {/* Interactive year points: solid = survey year, hollow = estimated year */}
               {validBurden.map((pt) => {
                 const yr = pt.year as BurdenYear;
-                const isFies = FIES_BENCHMARK_YEARS.has(yr);
+                const est = isEstimatedYear('housingBurden', yr);
                 const isActive = yr === inspectYear;
                 const cx = xScale(yr);
                 const cy = yScale(pt.value);
@@ -570,7 +578,7 @@ export function RegionExplorer({
                     className="dot-btn-group"
                     role="button"
                     tabIndex={0}
-                    aria-label={`${region.name}, ${yr}: housing burden ${formatMetricValue('housingBurden', pt.value)}, unweighted mean ${formatMetricValue('housingBurden', pt.simpleMean)}`}
+                    aria-label={`${region.name}, ${formatYearWithEst('housingBurden', yr)}: housing burden ${formatMetricValue('housingBurden', pt.value)}, regional average ${formatMetricValue('housingBurden', pt.simpleMean)}`}
                     onClick={() => onSelectYear(yr)}
                     onMouseEnter={() => setHoveredYear(yr)}
                     onMouseLeave={() => setHoveredYear(null)}
@@ -596,10 +604,10 @@ export function RegionExplorer({
                     <circle
                       cx={cx}
                       cy={cy}
-                      r={isActive ? 5 : isFies ? 3.8 : 2.8}
-                      fill={isActive ? '#B33A1A' : isFies ? '#FFFDF9' : '#111315'}
-                      stroke={isActive ? '#FFFDF9' : '#111315'}
-                      strokeWidth={1.6}
+                      r={isActive ? 5.2 : est ? 3.2 : 4}
+                      fill={isActive ? (est ? '#FFFDF9' : '#B33A1A') : est ? '#FFFDF9' : '#111315'}
+                      stroke={isActive ? '#B33A1A' : '#111315'}
+                      strokeWidth={isActive ? 2.2 : 1.6}
                     />
                   </g>
                 );
@@ -653,7 +661,7 @@ export function RegionExplorer({
                 fontSize={10.5}
                 fill="#565E67"
               >
-                Year (hollow circles mark survey years: 2009, 2012, 2015, 2018, 2021)
+                Year (solid dots = FIES survey years: 2009, 2012, 2015, 2018, 2021 · hollow dots = estimated)
               </text>
             </svg>
           </div>
@@ -676,7 +684,7 @@ export function RegionExplorer({
             >
               <div>
                 <strong>
-                  {region.name} · {inspectYear}
+                  {region.name} · {formatYearWithEst('housingBurden', inspectYear)}
                 </strong>
               </div>
               <div className="mono" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>

@@ -9,9 +9,11 @@ import {
   formatExactTableValue,
   formatMetricValue,
   formatRegionLabel,
+  formatYearWithEst,
   getMetricAggregate,
   getMetricValue,
   getMetricYears,
+  isEstimatedYear,
   MAP_ORDERED_REGION_IDS,
 } from '../lib/dataSelectors';
 import type { IslandGroup, MetricKey, RegionId } from '../types/data';
@@ -57,16 +59,21 @@ function SeriesMarker({
   cx,
   cy,
   color,
+  hollow = false,
   size = 4,
 }: {
   shape: 'circle' | 'square' | 'diamond' | 'triangle';
   cx: number;
   cy: number;
   color: string;
+  hollow?: boolean;
   size?: number;
 }): ReactNode {
+  const fill = hollow ? '#FFFDF9' : color;
+  const stroke = hollow ? color : '#FFFDF9';
+  const strokeWidth = hollow ? 1.8 : 1.2;
   if (shape === 'circle') {
-    return <circle cx={cx} cy={cy} r={size} fill={color} stroke="#FFFDF9" strokeWidth={1.2} />;
+    return <circle cx={cx} cy={cy} r={size} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
   }
   if (shape === 'square') {
     return (
@@ -75,9 +82,9 @@ function SeriesMarker({
         y={cy - size}
         width={size * 2}
         height={size * 2}
-        fill={color}
-        stroke="#FFFDF9"
-        strokeWidth={1.2}
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
       />
     );
   }
@@ -89,18 +96,18 @@ function SeriesMarker({
         width={size * 2}
         height={size * 2}
         transform={`rotate(45 ${cx} ${cy})`}
-        fill={color}
-        stroke="#FFFDF9"
-        strokeWidth={1.2}
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={strokeWidth}
       />
     );
   }
   return (
     <polygon
       points={`${cx},${cy - size - 1} ${cx - size - 1},${cy + size} ${cx + size + 1},${cy + size}`}
-      fill={color}
-      stroke="#FFFDF9"
-      strokeWidth={1.2}
+      fill={fill}
+      stroke={stroke}
+      strokeWidth={strokeWidth}
     />
   );
 }
@@ -278,13 +285,13 @@ export function CompareView({
         <tbody>
           {years.map((yr, idx) => (
             <tr key={yr} className={yr === activeYear ? 'row-selected' : undefined}>
-              <td className="mono">{yr}</td>
+              <td className="mono">{formatYearWithEst(metric, yr)}</td>
               {regionSeriesList.map((s) => {
                 const pt = s.points[idx];
                 return (
                   <td key={s.region.id} className="num">
                     {s.isExcludedIlocos
-                      ? '—'
+                      ? 'n/a'
                       : effectiveIndexed && pt?.plotVal !== null && pt?.plotVal !== undefined
                         ? pt.plotVal.toFixed(1)
                         : formatExactTableValue(metric, pt?.raw ?? null)}
@@ -300,6 +307,13 @@ export function CompareView({
           ))}
         </tbody>
       </table>
+      {(metric === 'housingBurden' || metric === 'population') && (
+        <p className="table-footnote">
+          {metric === 'housingBurden'
+            ? 'Note: Solid markers = FIES survey years (2009, 2012, 2015, 2018, 2021); hollow markers and est. = estimated or carried-forward years (2022–2023 identical across all 17 regions).'
+            : 'Note: Solid markers = Census benchmark years (2015, 2020); hollow markers and est. = linearly interpolated years.'}
+        </p>
+      )}
     </div>
   );
 
@@ -682,6 +696,7 @@ export function CompareView({
                         cx={xScale(pt.year)}
                         cy={yScale(pt.plotVal)}
                         color={s.style.color}
+                        hollow={isEstimatedYear(metric, pt.year)}
                         size={pt.year === activeYear ? 4.8 : 3.2}
                       />
                     ))}

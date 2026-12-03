@@ -8,12 +8,14 @@ import {
   formatRegionLabel,
   formatSignedDeltaPct,
   formatSignedDeltaPts,
+  formatYearWithEst,
   getBurdenAggregate,
   getBurdenDeltaRows,
   getBurdenDomain,
   getBurdenValue,
   getRankedBurdenForYear,
   getRegionBurdenTrajectory,
+  isEstimatedYear,
 } from '../lib/dataSelectors';
 import type { CartogramMode, DeltaUnit } from '../lib/router';
 import type { BurdenYear, RegionId, RegionMeta } from '../types/data';
@@ -323,7 +325,7 @@ export function SchematicCartogram({
               <th scope="col">Region</th>
               <th scope="col">Island Group</th>
               <th scope="col" className="num">
-                {year} Index
+                {formatYearWithEst('housingBurden', year)}
               </th>
               <th scope="col" className="num">
                 vs. Mean ({formatMetricValue('housingBurden', levelData.aggregate.simpleMean)})
@@ -367,10 +369,10 @@ export function SchematicCartogram({
               <th scope="col">Code</th>
               <th scope="col">Region</th>
               <th scope="col" className="num">
-                {deltaFrom}
+                {formatYearWithEst('housingBurden', deltaFrom)}
               </th>
               <th scope="col" className="num">
-                {deltaTo}
+                {formatYearWithEst('housingBurden', deltaTo)}
               </th>
               <th scope="col" className="num">
                 Points Δ
@@ -404,6 +406,10 @@ export function SchematicCartogram({
           </tbody>
         </table>
       )}
+      <p className="table-footnote">
+        Note: FIES survey years are 2009, 2012, 2015, 2018, and 2021. Other years are estimated
+        (est.); 2022 and 2023 values are identical across all 17 regions.
+      </p>
     </div>
   );
 
@@ -423,7 +429,7 @@ export function SchematicCartogram({
           figureNumber="Figure 2"
           title={figureTitle}
           subtitle={figureSubtitle}
-          sourceLine="Source: Thesis workbook (All Data for Housing Burden.xlsx). Tile map arranges the 17 Philippine regions north to south for easy comparison."
+          sourceLine="Source: Thesis workbook (All Data for Housing Burden.xlsx). Tile map arranges the 17 Philippine regions north to south. FIES survey years: 2009, 2012, 2015, 2018, 2021; other years are estimated (2022–2023 identical across all regions)."
           filenameBase={
             mode === 'level'
               ? `figure-2-cartogram-level-${year}${excludeNcr ? '-excl-ncr' : ''}`
@@ -492,6 +498,15 @@ export function SchematicCartogram({
                     <span className="scrubber-year-value" aria-live="polite">
                       {year}
                     </span>
+                    {isEstimatedYear('housingBurden', year) && (
+                      <span
+                        className="mono"
+                        style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}
+                        title="Non-survey estimated or carried-forward year"
+                      >
+                        est.
+                      </span>
+                    )}
                   </div>
 
                   <div className="control-group" role="group" aria-label="Timeline playback controls">
@@ -1069,20 +1084,21 @@ export function SchematicCartogram({
                     strokeWidth={2.2}
                   />
 
-                  {/* FIES benchmark year dots */}
-                  {selectedTrajectory
-                    .filter((pt) => FIES_BENCHMARK_YEARS.has(pt.year))
-                    .map((pt) => (
+                  {/* All year dots: solid = FIES survey year, hollow = estimated year */}
+                  {selectedTrajectory.map((pt) => {
+                    const est = isEstimatedYear('housingBurden', pt.year);
+                    return (
                       <circle
                         key={pt.year}
                         cx={sparkX(pt.year)}
                         cy={sparkY(pt.value)}
-                        r={2.8}
-                        fill="#FFFDF9"
+                        r={est ? 2.2 : 3}
+                        fill={est ? '#FFFDF9' : '#111315'}
                         stroke="#111315"
-                        strokeWidth={1.5}
+                        strokeWidth={1.3}
                       />
-                    ))}
+                    );
+                  })}
 
                   {/* Active year focal dot */}
                   {mode === 'level' && (
