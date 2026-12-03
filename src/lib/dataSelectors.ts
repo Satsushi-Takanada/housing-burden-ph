@@ -45,16 +45,51 @@ export function formatAxisTick(metric: MetricKey, value: number): string {
       return fmtInt(value);
     case 'grdpPerCapita':
       return value >= 1000 ? `${Math.round(value / 1000)}k` : fmtInt(value);
-    case 'realGrdp':
-      return value >= 1_000_000_000
-        ? `${fmtOneDec(value / 1_000_000_000)}B`
-        : `${Math.round(value / 1_000_000)}M`;
+    case 'realGrdp': {
+      if (value >= 1_000_000_000) {
+        const b = value / 1_000_000_000;
+        return Number.isInteger(Number(b.toFixed(1))) ? `${Math.round(b)}B` : `${fmtOneDec(b)}B`;
+      }
+      return `${Math.round(value / 1_000_000)}M`;
+    }
     case 'inflation':
       return `${fmtOneDec(value)}%`;
-    case 'population':
-      return `${fmtOneDec(value / 1_000_000)}M`;
+    case 'population': {
+      const m = value / 1_000_000;
+      return Number.isInteger(Number(m.toFixed(1))) ? `${Math.round(m)}M` : `${fmtOneDec(m)}M`;
+    }
   }
 }
+
+/**
+ * Single centralized helper for displaying region labels without duplicating
+ * regions whose code equals their short/full name (e.g., NCR, CAR, BARMM).
+ */
+export function formatRegionLabel(
+  region: RegionMeta,
+  variant: 'short' | 'chip' | 'tableHeader' | 'full' = 'short'
+): string {
+  const sameShort = region.code.trim().toLowerCase() === region.shortName.trim().toLowerCase();
+  const sameFull = region.code.trim().toLowerCase() === region.name.trim().toLowerCase();
+
+  switch (variant) {
+    case 'chip':
+      return sameShort ? region.code : `${region.code} ${region.shortName}`;
+    case 'short':
+      return sameShort ? region.code : `${region.code} · ${region.shortName}`;
+    case 'tableHeader':
+      return sameShort ? region.code : `${region.code} (${region.shortName})`;
+    case 'full':
+      return sameFull ? region.name : `${region.name} (${region.code})`;
+  }
+}
+
+/** Map-consistent regional display order grouped by island (Luzon, Visayas, Mindanao). */
+export const MAP_ORDERED_REGION_IDS: Readonly<Record<'Luzon' | 'Visayas' | 'Mindanao', readonly RegionId[]>> = {
+  Luzon: [1, 14, 2, 3, 13, 4, 17, 5],
+  Visayas: [6, 7, 8],
+  Mindanao: [9, 10, 16, 15, 12, 11],
+};
 
 export function formatExactTableValue(metric: MetricKey, value: number | null): string {
   if (value === null) return 'Excluded (placeholder)';
@@ -418,7 +453,9 @@ export function getScatterDataset(
   excludeNcr: boolean
 ): {
   points: ScatterObservation[];
-  trend: LinearTrend | null;
+  allPoints: ScatterObservation[];
+  trendAll: LinearTrend | null;
+  trendExclNcr: LinearTrend | null;
   pooledCorr: CorrelationStat;
   activeCorr: CorrelationStat;
   yearlyCorrs: Array<{ year: PanelYear; rAllValid: number; rExclNcr: number }>;
@@ -427,10 +464,9 @@ export function getScatterDataset(
   const years: PanelYear[] =
     scope === 'pooled' ? housingDataset.metadata.panelYears : [scope];
 
-  const points: ScatterObservation[] = [];
+  const allPoints: ScatterObservation[] = [];
   for (const year of years) {
     for (const region of housingDataset.regions) {
-      if (excludeNcr && region.id === 13) continue;
       const x = getMetricValue(covariate, region.id, year);
       const y = getMetricValue('housingBurden', region.id, year);
       if (x === null || y === null) continue;
@@ -444,7 +480,7 @@ export function getScatterDataset(
         seen.add(f.id);
         return true;
       });
-      points.push({
+      allPoints.push({
         key: `${region.id}-${year}`,
         region,
         year,
@@ -454,6 +490,9 @@ export function getScatterDataset(
       });
     }
   }
+
+  const pointsExclNcr = allPoints.filter((p) => p.region.id !== 13);
+  const points = excludeNcr ? pointsExclNcr : allPoints;
 
   const pooledCorr = housingDataset.correlations.pooled.find((c) => c.metric === covariate);
   if (!pooledCorr) {
@@ -477,12 +516,15 @@ export function getScatterDataset(
     };
   });
 
-  const hasNonPositiveX = points.some((p) => p.x <= 0);
-  const trend = computeOlsFit(points);
+  const hasNonPositiveX = allPoints.some((p) => p.x <= 0);
+  const trendAll = computeOlsFit(allPoints);
+  const trendExclNcr = computeOlsFit(pointsExclNcr);
 
   return {
     points,
-    trend,
+    allPoints,
+    trendAll,
+    trendExclNcr,
     pooledCorr,
     activeCorr,
     yearlyCorrs,

@@ -1,6 +1,7 @@
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { thesisConfig } from '../content/thesisConfig';
 import { getRegionMeta } from '../lib/dataset';
+import { formatRegionLabel } from '../lib/dataSelectors';
 import type { UrlAppState } from '../lib/router';
 
 interface MastheadProps {
@@ -125,7 +126,7 @@ export function Masthead({ state, onToggleNcr }: MastheadProps): ReactNode {
               Year: <strong>{state.year}</strong>
             </span>
             <span className="status-pill" title="Selected region">
-              Selected: <strong>{selectedRegion.code}</strong> · {selectedRegion.shortName}
+              Selected: <strong>{formatRegionLabel(selectedRegion, 'short')}</strong>
             </span>
           </div>
         </div>

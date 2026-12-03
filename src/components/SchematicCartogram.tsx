@@ -5,6 +5,7 @@ import { housingDataset, getRegionMeta } from '../lib/dataset';
 import {
   FIES_BENCHMARK_YEARS,
   formatMetricValue,
+  formatRegionLabel,
   formatSignedDeltaPct,
   formatSignedDeltaPts,
   getBurdenAggregate,
@@ -540,15 +541,21 @@ export function SchematicCartogram({
                         onSelectYear(Number(e.target.value) as BurdenYear);
                       }}
                     />
-                    <div className="slider-ticks" aria-hidden="true">
-                      {[2009, 2012, 2015, 2018, 2021, 2023].map((yr) => (
-                        <span
-                          key={yr}
-                          className={FIES_BENCHMARK_YEARS.has(yr) ? 'slider-tick-fies' : undefined}
-                        >
-                          {yr}
-                        </span>
-                      ))}
+                    <div className="slider-ticks-proportional" aria-hidden="true">
+                      {[2009, 2012, 2015, 2018, 2021, 2023].map((yr) => {
+                        const pct = ((yr - 2009) / (2023 - 2009)) * 100;
+                        return (
+                          <span
+                            key={yr}
+                            className={FIES_BENCHMARK_YEARS.has(yr) ? 'slider-tick-fies' : undefined}
+                            style={{
+                              left: `calc(9px + ${pct / 100} * (100% - 18px))`,
+                            }}
+                          >
+                            {yr}
+                          </span>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -897,10 +904,13 @@ export function SchematicCartogram({
               <div>
                 <div className="inspector-kicker">
                   <span>{selectedRegion.islandGroup}</span>
-                  <span className="mono">Region {selectedRegion.code}</span>
+                  <span className="mono">{selectedRegion.code}</span>
                 </div>
                 <h3 className="inspector-name">{selectedRegion.name}</h3>
-                <div className="inspector-official">{selectedRegion.officialName}</div>
+                {selectedRegion.officialName.trim().toLowerCase() !==
+                  selectedRegion.name.trim().toLowerCase() && (
+                  <div className="inspector-official">{selectedRegion.officialName}</div>
+                )}
               </div>
 
               <div className="inspector-stats-grid">
@@ -935,7 +945,9 @@ export function SchematicCartogram({
 
                 <div>
                   <div className="inspector-stat-label">
-                    {mode === 'delta' ? `Change (${deltaFrom}→${deltaTo})` : '15-Yr Change (09→23)'}
+                    {mode === 'delta'
+                      ? `Change, ${deltaFrom} to ${deltaTo}`
+                      : 'Change, 2009 to 2023'}
                   </div>
                   <div className="inspector-stat-val">
                     {mode === 'delta' && selectedDeltaRow
@@ -1119,7 +1131,7 @@ export function SchematicCartogram({
                 >
                   {housingDataset.regions.map((r) => (
                     <option key={r.id} value={r.id}>
-                      {r.code} — {r.name} ({r.islandGroup})
+                      {formatRegionLabel(r, 'full')} ({r.islandGroup})
                     </option>
                   ))}
                 </select>

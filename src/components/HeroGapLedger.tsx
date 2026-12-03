@@ -4,6 +4,7 @@ import { thesisConfig } from '../content/thesisConfig';
 import { getRegionMeta } from '../lib/dataset';
 import {
   formatMetricValue,
+  formatRegionLabel,
   formatSignedDeltaPts,
   getBurdenValue,
   getRankedBurdenForYear,
@@ -27,9 +28,9 @@ const MILESTONES: Array<{ year: BurdenYear; label: string; note: string }> = [
 ];
 
 const ISLAND_LANES: Array<{ group: IslandGroup; y: number; countLabel: string }> = [
-  { group: 'Luzon', y: 54, countLabel: 'Luzon (8)' },
-  { group: 'Visayas', y: 120, countLabel: 'Visayas (3)' },
-  { group: 'Mindanao', y: 186, countLabel: 'Mindanao (6)' },
+  { group: 'Luzon', y: 66, countLabel: 'Luzon (8)' },
+  { group: 'Visayas', y: 142, countLabel: 'Visayas (3)' },
+  { group: 'Mindanao', y: 218, countLabel: 'Mindanao (6)' },
 ];
 
 interface PositionedDot {
@@ -42,6 +43,29 @@ interface PositionedDot {
   rank: number;
   cx: number;
   cy: number;
+}
+
+interface PlacedLabel {
+  regionId: RegionId;
+  text: string;
+  dotX: number;
+  dotY: number;
+  labelX: number;
+  labelY: number;
+  anchor: 'start' | 'middle' | 'end';
+  needsLeader: boolean;
+  bold: boolean;
+}
+
+interface RectBox {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+function boxesOverlap(a: RectBox, b: RectBox): boolean {
+  return !(a.x2 < b.x1 || a.x1 > b.x2 || a.y2 < b.y1 || a.y1 > b.y2);
 }
 
 export function HeroGapLedger({
@@ -65,15 +89,15 @@ export function HeroGapLedger({
   const spreadPoints = aggregate.max.value - aggregate.min.value;
   const ncrValue = getBurdenValue(13, year);
 
-  // Domain shifts visibly when NCR is excluded so the non-NCR distribution expands cleanly
   const domainMin = 60;
   const domainMax = excludeNcr ? 155 : 190;
 
   const svgWidth = 680;
-  const svgHeight = 272;
-  const margin = { top: 26, right: 24, bottom: 52, left: 94 };
+  const svgHeight = 308;
+  const margin = { top: 28, right: 24, bottom: 52, left: 94 };
   const plotLeft = margin.left;
   const plotRight = svgWidth - margin.right;
+  const axisY = svgHeight - margin.bottom;
 
   const xScale = useMemo(
     () => scaleLinear().domain([domainMin, domainMax]).range([plotLeft + 34, plotRight]),
@@ -99,16 +123,15 @@ export function HeroGapLedger({
         .filter((r) => r.region.islandGroup === lane.group)
         .sort((a, b) => a.value - b.value);
 
-      // Assign deterministic small vertical stagger when dots sit within 14px horizontally
       const placed: Array<{ cx: number; offset: number }> = [];
-      const offsets = [0, -12, 12, -22, 22];
+      const offsets = [0, -11, 11, -21, 21];
 
       for (const item of laneItems) {
         const cx = xScale(item.value);
         let chosenOffset = 0;
         for (const cand of offsets) {
           const collides = placed.some(
-            (p) => Math.abs(p.cx - cx) < 15 && Math.abs(p.offset - cand) < 11
+            (p) => Math.abs(p.cx - cx) < 15 && Math.abs(p.offset - cand) < 10
           );
           if (!collides) {
             chosenOffset = cand;
@@ -132,14 +155,136 @@ export function HeroGapLedger({
     return out;
   }, [rows, xScale]);
 
+  // Collision-aware label placement: always labels NCR (or highest), lowest (e.g. BARMM), selected, and hovered
+  const placedLabels = useMemo<PlacedLabel[]>(() => {
+    const targetIds: RegionId[] = [];
+    const addTarget = (id: RegionId | null): void => {
+      if (id !== null && !targetIds.includes(id)) targetIds.push(id);
+    };
+
+    if (!excludeNcr) addTarget(13); // Always label NCR when included
+    addTarget(aggregate.max.regionId);
+    addTarget(aggregate.min.regionId);
+    addTarget(selectedRegionId);
+    addTarget(hoveredId);
+
+    const dotBoxes: RectBox[] = positionedDots.map((d) => ({
+      x1: d.cx - 8,
+      y1: d.cy - 8,
+      x2: d.cx + 8,
+      y2: d.cy + 8,
+    }));
+    const labelBoxes: RectBox[] = [];
+    const out: PlacedLabel[] = [];
+
+    for (const rid of targetIds) {
+      const dot = positionedDots.find((d) => d.regionId === rid);
+      if (!dot) continue;
+
+      const text = `${dot.code} ${formatMetricValue('housingBurden', dot.value)}`;
+      const estW = text.length * 6.5 + 6;
+      const estH = 14;
+
+      const candidates: Array<{
+        lx: number;
+        ly: number;
+        anchor: 'start' | 'middle' | 'end';
+        needsLeader: boolean;
+      }> = [
+        // Prefer directly above or below with a short leader line so neighboring dots never obscure labels (fixes BARMM!)
+        { lx: dot.cx, ly: dot.cy - 18, anchor: 'middle', needsLeader: true },
+        { lx: dot.cx, ly: dot.cy + 24, anchor: 'middle', needsLeader: true },
+        { lx: dot.cx - 12, ly: dot.cy + 4, anchor: 'end', needsLeader: false },
+        { lx: dot.cx + 12, ly: dot.cy + 4, anchor: 'start', needsLeader: false },
+        { lx: dot.cx - 14, ly: dot.cy - 20, anchor: 'end', needsLeader: true },
+        { lx: dot.cx + 14, ly: dot.cy - 20, anchor: 'start', needsLeader: true },
+        { lx: dot.cx - 14, ly: dot.cy + 26, anchor: 'end', needsLeader: true },
+        { lx: dot.cx + 14, ly: dot.cy + 26, anchor: 'start', needsLeader: true },
+      ];
+
+      let bestCand = candidates[0]!;
+      let bestPenalty = Infinity;
+
+      for (const cand of candidates) {
+        let clampedX = cand.lx;
+        if (cand.anchor === 'middle') {
+          clampedX = Math.max(plotLeft + estW / 2 + 4, Math.min(plotRight - estW / 2 - 2, clampedX));
+        } else if (cand.anchor === 'start') {
+          clampedX = Math.min(plotRight - estW - 2, clampedX);
+        } else {
+          clampedX = Math.max(plotLeft + estW + 4, clampedX);
+        }
+        const clampedY = Math.max(margin.top + 12, Math.min(axisY - 6, cand.ly));
+
+        const x1 =
+          cand.anchor === 'start'
+            ? clampedX
+            : cand.anchor === 'end'
+              ? clampedX - estW
+              : clampedX - estW / 2;
+        const box: RectBox = {
+          x1,
+          y1: clampedY - estH + 2,
+          x2: x1 + estW,
+          y2: clampedY + 2,
+        };
+
+        let penalty = 0;
+        for (const db of dotBoxes) {
+          if (boxesOverlap(box, db)) penalty += 10;
+        }
+        for (const lb of labelBoxes) {
+          if (boxesOverlap(box, lb)) penalty += 50;
+        }
+        // Slight preference for staying inside own lane band
+        const lane = ISLAND_LANES.find((l) => l.group === dot.islandGroup);
+        if (lane && (clampedY < lane.y - 34 || clampedY > lane.y + 34)) {
+          penalty += 8;
+        }
+
+        if (penalty < bestPenalty) {
+          bestPenalty = penalty;
+          bestCand = { ...cand, lx: clampedX, ly: clampedY };
+        }
+        if (penalty === 0) break;
+      }
+
+      const finalX1 =
+        bestCand.anchor === 'start'
+          ? bestCand.lx
+          : bestCand.anchor === 'end'
+            ? bestCand.lx - estW
+            : bestCand.lx - estW / 2;
+      labelBoxes.push({
+        x1: finalX1 - 2,
+        y1: bestCand.ly - estH,
+        x2: finalX1 + estW + 2,
+        y2: bestCand.ly + 4,
+      });
+
+      out.push({
+        regionId: rid,
+        text,
+        dotX: dot.cx,
+        dotY: dot.cy,
+        labelX: bestCand.lx,
+        labelY: bestCand.ly,
+        anchor: bestCand.anchor,
+        needsLeader: bestCand.needsLeader,
+        bold: rid === selectedRegionId || rid === 13 || rid === hoveredId,
+      });
+    }
+    return out;
+  }, [positionedDots, excludeNcr, aggregate.max.regionId, aggregate.min.regionId, selectedRegionId, hoveredId, plotLeft, plotRight, margin.top, axisY]);
+
   const activeInspectId = hoveredId ?? selectedRegionId;
   const inspectedRow = rows.find((r) => r.region.id === activeInspectId) ?? rows[0];
 
   const meanX = xScale(aggregate.simpleMean);
 
   const heroHeadline = excludeNcr
-    ? `Outside Metro Manila, housing burden in ${year} is ${spreadRatio.toFixed(2)}× higher in ${highestRegion.shortName} than in ${lowestRegion.shortName}`
-    : `NCR has the highest housing burden in ${year} at ${formatMetricValue('housingBurden', ncrValue)}—${spreadRatio.toFixed(2)}× higher than ${lowestRegion.shortName}`;
+    ? `Outside Metro Manila, ${highestRegion.shortName}'s housing burden in ${year} is ${spreadRatio.toFixed(2)} times ${lowestRegion.shortName}'s level`
+    : `NCR has the highest housing burden in ${year} at ${formatMetricValue('housingBurden', ncrValue)}, or ${spreadRatio.toFixed(2)} times ${lowestRegion.shortName}'s level`;
 
   const tableView = (
     <div className="table-scroll">
@@ -226,7 +371,7 @@ export function HeroGapLedger({
               {formatMetricValue('housingBurden', aggregate.max.value)}
             </div>
             <div className="ledger-sub">
-              {highestRegion.name} ({highestRegion.code})
+              {formatRegionLabel(highestRegion, 'full')}
               {excludeNcr ? ' · Without NCR' : ''}
             </div>
           </div>
@@ -250,7 +395,7 @@ export function HeroGapLedger({
               {formatMetricValue('housingBurden', aggregate.min.value)}
             </div>
             <div className="ledger-sub">
-              {lowestRegion.name} ({lowestRegion.code})
+              {formatRegionLabel(lowestRegion, 'full')}
             </div>
           </div>
 
@@ -258,8 +403,8 @@ export function HeroGapLedger({
             <div className="ledger-label">Highest vs. Lowest ({year})</div>
             <div className="ledger-value">{spreadRatio.toFixed(2)}×</div>
             <div className="ledger-sub">
-              <span className="mono">{formatMetricValue('housingBurden', spreadPoints)}</span>-point
-              gap ({highestRegion.code} vs. {lowestRegion.code})
+              {spreadRatio.toFixed(2)} times {lowestRegion.shortName}&apos;s level (
+              <span className="mono">{formatMetricValue('housingBurden', spreadPoints)}</span>-pt gap)
             </div>
           </div>
         </div>
@@ -307,272 +452,276 @@ export function HeroGapLedger({
         >
           <div style={{ width: '100%' }}>
             <div className="chart-scroll-x">
-            <svg
-              ref={svgRef}
-              viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-              width="100%"
-              className="dotstrip-svg"
-              role="img"
-              aria-label={`Horizontal dot-strip showing ${year} housing burden index across ${aggregate.n} Philippine regions grouped by Luzon, Visayas, and Mindanao. Highest: ${highestRegion.name} at ${formatMetricValue('housingBurden', aggregate.max.value)}; unweighted simple mean: ${formatMetricValue('housingBurden', aggregate.simpleMean)}; lowest: ${lowestRegion.name} at ${formatMetricValue('housingBurden', aggregate.min.value)}.`}
-              style={{ display: 'block', width: '100%', height: 'auto', overflow: 'visible' }}
-            >
-              {/* Subtle alternating lane tint */}
-              {ISLAND_LANES.map((lane, idx) => (
-                <g key={lane.group}>
-                  <rect
-                    x={plotLeft}
-                    y={lane.y - 30}
-                    width={plotRight - plotLeft}
-                    height={60}
-                    fill={idx % 2 === 0 ? '#FAF8F4' : '#F4F1EA'}
-                  />
-                  <line
-                    x1={plotLeft}
-                    y1={lane.y + 30}
-                    x2={plotRight}
-                    y2={lane.y + 30}
-                    stroke="#D6CFC2"
-                    strokeWidth={1}
-                  />
-                  <text
-                    x={plotLeft - 12}
-                    y={lane.y + 4}
-                    textAnchor="end"
-                    fontSize={12}
-                    fontWeight={700}
-                    fill="#3F464E"
-                  >
-                    {lane.countLabel}
-                  </text>
-                </g>
-              ))}
-
-              {/* Vertical gridlines */}
-              {ticks.map((tick) => {
-                const tx = xScale(tick);
-                return (
-                  <g key={tick}>
-                    <line
-                      x1={tx}
-                      y1={margin.top}
-                      x2={tx}
-                      y2={svgHeight - margin.bottom}
-                      stroke="#E2DCD0"
-                      strokeWidth={1}
+              <svg
+                ref={svgRef}
+                viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+                width="100%"
+                className="dotstrip-svg"
+                role="img"
+                aria-label={`Horizontal dot plot showing ${year} housing burden across ${aggregate.n} Philippine regions grouped by Luzon, Visayas, and Mindanao. Highest: ${highestRegion.name} at ${formatMetricValue('housingBurden', aggregate.max.value)}; regional average: ${formatMetricValue('housingBurden', aggregate.simpleMean)}; lowest: ${lowestRegion.name} at ${formatMetricValue('housingBurden', aggregate.min.value)}.`}
+                style={{ display: 'block', width: '100%', height: 'auto', overflow: 'visible' }}
+              >
+                {/* Alternating island lane bands */}
+                {ISLAND_LANES.map((lane, idx) => (
+                  <g key={lane.group}>
+                    <rect
+                      x={plotLeft}
+                      y={lane.y - 38}
+                      width={plotRight - plotLeft}
+                      height={76}
+                      fill={idx % 2 === 0 ? '#FAF8F4' : '#F4F1EA'}
                     />
                     <line
-                      x1={tx}
-                      y1={svgHeight - margin.bottom}
-                      x2={tx}
-                      y2={svgHeight - margin.bottom + 5}
-                      stroke="#111315"
+                      x1={plotLeft}
+                      y1={lane.y + 38}
+                      x2={plotRight}
+                      y2={lane.y + 38}
+                      stroke="#D6CFC2"
                       strokeWidth={1}
                     />
                     <text
-                      x={tx}
-                      y={svgHeight - margin.bottom + 19}
-                      textAnchor="middle"
-                      fontSize={11}
-                      fill="#565E67"
-                      className="tick-label"
+                      x={plotLeft - 12}
+                      y={lane.y + 4}
+                      textAnchor="end"
+                      fontSize={12}
+                      fontWeight={700}
+                      fill="#3F464E"
                     >
-                      {tick}
+                      {lane.countLabel}
                     </text>
                   </g>
-                );
-              })}
+                ))}
 
-              {/* X-axis spine with explicit non-zero baseline break marker (//) */}
-              <line
-                x1={plotLeft}
-                y1={svgHeight - margin.bottom}
-                x2={plotLeft + 11}
-                y2={svgHeight - margin.bottom}
-                stroke="#111315"
-                strokeWidth={1.25}
-              />
-              <path
-                d={`M ${plotLeft + 10} ${svgHeight - margin.bottom + 5} L ${plotLeft + 15} ${svgHeight - margin.bottom - 5} M ${plotLeft + 15} ${svgHeight - margin.bottom + 5} L ${plotLeft + 20} ${svgHeight - margin.bottom - 5}`}
-                stroke="#111315"
-                strokeWidth={1.4}
-                fill="none"
-              />
-              <line
-                x1={plotLeft + 20}
-                y1={svgHeight - margin.bottom}
-                x2={plotRight}
-                y2={svgHeight - margin.bottom}
-                stroke="#111315"
-                strokeWidth={1.25}
-              />
-              <text
-                x={plotLeft + 2}
-                y={svgHeight - margin.bottom + 19}
-                textAnchor="start"
-                fontSize={10.5}
-                fill="#565E67"
-                className="tick-label"
-              >
-                0
-              </text>
-              <text
-                x={plotLeft + 15}
-                y={svgHeight - margin.bottom + 19}
-                textAnchor="middle"
-                fontSize={10.5}
-                fill="#565E67"
-                className="tick-label"
-              >
-                //
-              </text>
-              <text
-                x={(plotLeft + plotRight) / 2}
-                y={svgHeight - 8}
-                textAnchor="middle"
-                fontSize={11.5}
-                fontWeight={600}
-                fill="#3F464E"
-              >
-                Housing Burden (scale starts at {domainMin})
-              </text>
-
-              {/* Regional Average vertical benchmark rule */}
-              <line
-                x1={meanX}
-                y1={margin.top - 4}
-                x2={meanX}
-                y2={svgHeight - margin.bottom}
-                stroke="#1D4E89"
-                strokeWidth={2}
-                strokeDasharray="5 3"
-              />
-              <text
-                x={meanX}
-                y={margin.top - 9}
-                textAnchor="middle"
-                fontSize={11}
-                fontWeight={700}
-                fill="#1D4E89"
-                className="data-num"
-              >
-                Regional avg ({aggregate.n}): {formatMetricValue('housingBurden', aggregate.simpleMean)}
-              </text>
-
-              {/* Interactive Region Dots */}
-              {positionedDots.map((dot) => {
-                const isSelected = dot.regionId === selectedRegionId;
-                const isHovered = dot.regionId === hoveredId;
-                const isNcr = dot.regionId === 13;
-                const isExtreme =
-                  dot.regionId === aggregate.max.regionId ||
-                  dot.regionId === aggregate.min.regionId;
-
-                const fill = isNcr
-                  ? '#B33A1A'
-                  : isSelected
-                    ? '#1D4E89'
-                    : '#2B5B84';
-
-                const radius = isSelected || isHovered ? 7.5 : isNcr ? 6.5 : 5.5;
-
-                // Direct label for max, min, or selected region (never cluttered)
-                const showDirectLabel = isExtreme || isSelected || isHovered;
-                const labelAnchor = dot.cx > plotRight - 90 ? 'end' : 'start';
-                const labelX = labelAnchor === 'end' ? dot.cx - 10 : dot.cx + 10;
-
-                return (
-                  <g
-                    key={dot.regionId}
-                    className="dot-btn-group"
-                    role="button"
-                    tabIndex={0}
-                    aria-pressed={isSelected}
-                    aria-label={`${dot.name} (${dot.code}), ${dot.islandGroup}: housing burden ${formatMetricValue('housingBurden', dot.value)} in ${year}, rank ${dot.rank} of ${aggregate.n}. Press Enter to select.`}
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => onSelectRegion(dot.regionId)}
-                    onMouseEnter={() => setHoveredId(dot.regionId)}
-                    onMouseLeave={() => setHoveredId(null)}
-                    onFocus={() => setHoveredId(dot.regionId)}
-                    onBlur={() => setHoveredId(null)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onSelectRegion(dot.regionId);
-                      }
-                    }}
-                  >
-                    {/* Invisible enlarged hit target for touch usability */}
-                    <circle cx={dot.cx} cy={dot.cy} r={14} fill="transparent" />
-
-                    {/* Keyboard focus halo */}
-                    <circle
-                      className="dot-focus-ring"
-                      cx={dot.cx}
-                      cy={dot.cy}
-                      r={radius + 6.5}
-                      fill="none"
-                      stroke="transparent"
-                      strokeWidth={2.5}
-                    />
-
-                    {/* Selected focus halo */}
-                    {(isSelected || isHovered) && (
-                      <circle
-                        cx={dot.cx}
-                        cy={dot.cy}
-                        r={radius + 4}
-                        fill="none"
+                {/* Vertical gridlines */}
+                {ticks.map((tick) => {
+                  const tx = xScale(tick);
+                  return (
+                    <g key={tick}>
+                      <line
+                        x1={tx}
+                        y1={margin.top}
+                        x2={tx}
+                        y2={axisY}
+                        stroke="#E2DCD0"
+                        strokeWidth={1}
+                      />
+                      <line
+                        x1={tx}
+                        y1={axisY}
+                        x2={tx}
+                        y2={axisY + 5}
                         stroke="#111315"
-                        strokeWidth={1.8}
+                        strokeWidth={1}
                       />
-                    )}
+                      <text
+                        x={tx}
+                        y={axisY + 19}
+                        textAnchor="middle"
+                        fontSize={11}
+                        fill="#565E67"
+                        className="tick-label"
+                      >
+                        {tick}
+                      </text>
+                    </g>
+                  );
+                })}
 
-                    {/* Core marker (diamond for NCR so identity is never color-only; circle for others) */}
-                    {isNcr ? (
-                      <rect
-                        x={dot.cx - radius}
-                        y={dot.cy - radius}
-                        width={radius * 2}
-                        height={radius * 2}
-                        transform={`rotate(45 ${dot.cx} ${dot.cy})`}
-                        fill={fill}
-                        stroke="#FFFDF9"
-                        strokeWidth={1.4}
-                      />
-                    ) : (
+                {/* X-axis spine with explicit non-zero baseline break marker (//) */}
+                <line
+                  x1={plotLeft}
+                  y1={axisY}
+                  x2={plotLeft + 11}
+                  y2={axisY}
+                  stroke="#111315"
+                  strokeWidth={1.25}
+                />
+                <path
+                  d={`M ${plotLeft + 10} ${axisY + 5} L ${plotLeft + 15} ${axisY - 5} M ${plotLeft + 15} ${axisY + 5} L ${plotLeft + 20} ${axisY - 5}`}
+                  stroke="#111315"
+                  strokeWidth={1.4}
+                  fill="none"
+                />
+                <line
+                  x1={plotLeft + 20}
+                  y1={axisY}
+                  x2={plotRight}
+                  y2={axisY}
+                  stroke="#111315"
+                  strokeWidth={1.25}
+                />
+                <text
+                  x={plotLeft + 2}
+                  y={axisY + 19}
+                  textAnchor="start"
+                  fontSize={10.5}
+                  fill="#565E67"
+                  className="tick-label"
+                >
+                  0
+                </text>
+                <text
+                  x={plotLeft + 15}
+                  y={axisY + 19}
+                  textAnchor="middle"
+                  fontSize={10.5}
+                  fill="#565E67"
+                  className="tick-label"
+                >
+                  //
+                </text>
+                <text
+                  x={(plotLeft + plotRight) / 2}
+                  y={svgHeight - 8}
+                  textAnchor="middle"
+                  fontSize={11.5}
+                  fontWeight={600}
+                  fill="#3F464E"
+                >
+                  Housing Burden (scale starts at {domainMin})
+                </text>
+
+                {/* Regional Average vertical benchmark rule */}
+                <line
+                  x1={meanX}
+                  y1={margin.top - 4}
+                  x2={meanX}
+                  y2={axisY}
+                  stroke="#1D4E89"
+                  strokeWidth={2}
+                  strokeDasharray="5 3"
+                />
+                <text
+                  x={meanX}
+                  y={margin.top - 9}
+                  textAnchor="middle"
+                  fontSize={11}
+                  fontWeight={700}
+                  fill="#1D4E89"
+                  className="data-num"
+                >
+                  Regional avg ({aggregate.n}): {formatMetricValue('housingBurden', aggregate.simpleMean)}
+                </text>
+
+                {/* Interactive Region Dots */}
+                {positionedDots.map((dot) => {
+                  const isSelected = dot.regionId === selectedRegionId;
+                  const isHovered = dot.regionId === hoveredId;
+                  const isNcr = dot.regionId === 13;
+
+                  const fill = isNcr
+                    ? '#B33A1A'
+                    : isSelected
+                      ? '#1D4E89'
+                      : '#2B5B84';
+
+                  const radius = isSelected || isHovered ? 7.5 : isNcr ? 6.5 : 5.5;
+
+                  return (
+                    <g
+                      key={dot.regionId}
+                      className="dot-btn-group"
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={isSelected}
+                      aria-label={`${dot.name}, ${dot.islandGroup}: housing burden ${formatMetricValue('housingBurden', dot.value)} in ${year}, rank ${dot.rank} of ${aggregate.n}. Press Enter to select.`}
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => onSelectRegion(dot.regionId)}
+                      onMouseEnter={() => setHoveredId(dot.regionId)}
+                      onMouseLeave={() => setHoveredId(null)}
+                      onFocus={() => setHoveredId(dot.regionId)}
+                      onBlur={() => setHoveredId(null)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelectRegion(dot.regionId);
+                        }
+                      }}
+                    >
+                      <circle cx={dot.cx} cy={dot.cy} r={14} fill="transparent" />
+
                       <circle
+                        className="dot-focus-ring"
                         cx={dot.cx}
                         cy={dot.cy}
-                        r={radius}
-                        fill={fill}
-                        stroke="#FFFDF9"
-                        strokeWidth={1.4}
+                        r={radius + 6.5}
+                        fill="none"
+                        stroke="transparent"
+                        strokeWidth={2.5}
                       />
-                    )}
 
-                    {showDirectLabel && (
+                      {(isSelected || isHovered) && (
+                        <circle
+                          cx={dot.cx}
+                          cy={dot.cy}
+                          r={radius + 4}
+                          fill="none"
+                          stroke="#111315"
+                          strokeWidth={1.8}
+                        />
+                      )}
+
+                      {isNcr ? (
+                        <rect
+                          x={dot.cx - radius}
+                          y={dot.cy - radius}
+                          width={radius * 2}
+                          height={radius * 2}
+                          transform={`rotate(45 ${dot.cx} ${dot.cy})`}
+                          fill={fill}
+                          stroke="#FFFDF9"
+                          strokeWidth={1.4}
+                        />
+                      ) : (
+                        <circle
+                          cx={dot.cx}
+                          cy={dot.cy}
+                          r={radius}
+                          fill={fill}
+                          stroke="#FFFDF9"
+                          strokeWidth={1.4}
+                        />
+                      )}
+                    </g>
+                  );
+                })}
+
+                {/* Collision-resolved Callout Labels (rendered ABOVE all dots with leader lines + white halo) */}
+                {placedLabels.map((lbl) => {
+                  const leaderEndY = lbl.labelY < lbl.dotY ? lbl.labelY + 3 : lbl.labelY - 11;
+                  return (
+                    <g key={`lbl-${lbl.regionId}`} style={{ pointerEvents: 'none' }}>
+                      {lbl.needsLeader && (
+                        <line
+                          x1={lbl.dotX}
+                          y1={lbl.dotY + (lbl.labelY < lbl.dotY ? -7 : 7)}
+                          x2={lbl.labelX}
+                          y2={leaderEndY}
+                          stroke="#565E67"
+                          strokeWidth={1}
+                        />
+                      )}
                       <text
-                        x={labelX}
-                        y={dot.cy + 4}
-                        textAnchor={labelAnchor}
+                        x={lbl.labelX}
+                        y={lbl.labelY}
+                        textAnchor={lbl.anchor}
                         fontSize={11}
-                        fontWeight={isSelected || isNcr ? 700 : 600}
+                        fontWeight={lbl.bold ? 700 : 600}
                         fill="#111315"
                         className="data-num"
                         style={{
                           paintOrder: 'stroke',
                           stroke: '#FFFDF9',
-                          strokeWidth: 3.5,
+                          strokeWidth: 4,
                           strokeLinejoin: 'round',
                         }}
                       >
-                        {dot.code} {formatMetricValue('housingBurden', dot.value)}
+                        {lbl.text}
                       </text>
-                    )}
-                  </g>
-                );
-              })}
-            </svg>
+                    </g>
+                  );
+                })}
+              </svg>
             </div>
 
             {/* Accessible live readout strip for hovered/focused/selected region */}
@@ -593,9 +742,7 @@ export function HeroGapLedger({
                 }}
               >
                 <div>
-                  <strong>
-                    {inspectedRow.region.name} ({inspectedRow.region.code})
-                  </strong>{' '}
+                  <strong>{formatRegionLabel(inspectedRow.region, 'full')}</strong>{' '}
                   <span style={{ color: 'var(--ink-muted)' }}>
                     · {inspectedRow.region.islandGroup}
                   </span>

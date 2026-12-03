@@ -10,6 +10,7 @@ import {
   formatAxisTick,
   formatExactTableValue,
   formatMetricValue,
+  formatRegionLabel,
   formatSignedDeltaPts,
   getMetricValue,
   getRegionMetricSeries,
@@ -84,8 +85,8 @@ function MiniCovariateChart({
   }
 
   const w = 360;
-  const h = 152;
-  const pad = { top: 14, right: 16, bottom: 26, left: 54 };
+  const h = 158;
+  const pad = { top: 14, right: 16, bottom: 26, left: 56 };
 
   const allVals = series.flatMap((d) =>
     d.value !== null ? [d.value, d.simpleMean] : [d.simpleMean]
@@ -96,14 +97,23 @@ function MiniCovariateChart({
   const span = Math.max(maxVal - minVal, 1);
 
   const isInflation = metric === 'inflation';
-  const yMin = isInflation ? Math.min(-0.5, Math.floor(minVal - 0.5)) : Math.max(0, minVal - span * 0.12);
-  const yMax = maxVal + span * 0.12;
-  const needsAxisBreak = !isInflation && yMin > 0;
+  const domainMin = isInflation
+    ? Math.min(0, Math.floor(minVal - 0.5))
+    : Math.max(0, minVal - span * 0.1);
+  const domainMax = maxVal + span * 0.1;
+
+  const yScale = scaleLinear()
+    .domain([domainMin, domainMax])
+    .nice(4)
+    .range([h - pad.bottom - (!isInflation && domainMin > 0 ? 10 : 0), pad.top]);
+
+  const [niceMin] = yScale.domain();
+  const needsAxisBreak = !isInflation && (niceMin ?? 0) > 0;
+  if (!needsAxisBreak) {
+    yScale.range([h - pad.bottom, pad.top]);
+  }
 
   const xScale = scaleLinear().domain([2013, 2023]).range([pad.left, w - pad.right]);
-  const yScale = scaleLinear()
-    .domain([yMin, yMax])
-    .range([h - pad.bottom - (needsAxisBreak ? 10 : 0), pad.top]);
 
   const validPoints = series.filter((d): d is typeof d & { value: number } => d.value !== null);
 
@@ -117,18 +127,25 @@ function MiniCovariateChart({
       .x((d) => xScale(d.year))
       .y((d) => yScale(d.simpleMean))(series) ?? '';
 
-  const yTicks = [yMin, (yMin + yMax) / 2, yMax];
+  // Rounded ticks from nice scale (consistent across all 4 small multiples)
+  const yTicks = yScale.ticks(4);
+  const sharedXTicks = [2013, 2015, 2017, 2019, 2021, 2023];
 
   return (
     <div className="mini-chart-panel">
       <div className="mini-chart-head">
-        <h3 className="mini-chart-title">{varDoc.label}</h3>
+        <h3 className="mini-chart-title">
+          {varDoc.label}{' '}
+          <span style={{ fontWeight: 400, fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+            ({varDoc.unitDisplay})
+          </span>
+        </h3>
         <span className="mini-chart-value">
           {panelYear}: {formatMetricValue(metric, activePoint?.value ?? null)}
         </span>
       </div>
       <div className="mini-chart-unit">
-        {varDoc.unitDisplay} · Regional avg:{' '}
+        Regional avg ({panelYear}):{' '}
         <span className="mono">
           {formatMetricValue(metric, activePoint?.simpleMean ?? null)}
         </span>
@@ -250,8 +267,8 @@ function MiniCovariateChart({
           />
         )}
 
-        {/* X ticks */}
-        {[2013, 2015, 2018, 2020, 2023].map((yr) => (
+        {/* X ticks — identical 2-year spacing across all four charts */}
+        {sharedXTicks.map((yr) => (
           <text
             key={yr}
             x={xScale(yr)}
@@ -409,7 +426,7 @@ export function RegionExplorer({
           <div>
             <div className="section-kicker">Region Details</div>
             <h2 id="explorer-heading" className="section-title">
-              Region Explorer: {region.name} ({region.code})
+              Region Explorer: {formatRegionLabel(region, 'full')}
             </h2>
             <p className="section-lead">
               View housing burden alongside regional income, total economic output, inflation, and
@@ -429,7 +446,7 @@ export function RegionExplorer({
             >
               {housingDataset.regions.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.code} — {r.name} ({r.islandGroup})
+                  {formatRegionLabel(r, 'full')} ({r.islandGroup})
                 </option>
               ))}
             </select>
@@ -439,7 +456,7 @@ export function RegionExplorer({
         <FigurePlate
           id="figure-3"
           figureNumber="Figure 3"
-          title={`${region.name} (${region.code}) — Housing Burden (2009–2023) & Regional Indicators (2013–2023)`}
+          title={`${formatRegionLabel(region, 'full')} — Housing Burden (2009–2023) & Regional Indicators (2013–2023)`}
           subtitle={`Solid black line = ${region.shortName}; dashed blue line = average of ${
             excludeNcr ? '16 regions (without NCR)' : 'all 17 regions'
           }. Click any year to highlight it.`}
@@ -677,8 +694,52 @@ export function RegionExplorer({
             </div>
           )}
 
-          {/* 2x2 Small-Multiples Covariates (2013–2023) */}
-          <div className="explorer-covariates-grid" aria-label="2013 to 2023 regional covariates">
+          {/* Shared legend for the 2x2 regional indicator charts */}
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '0.5rem 1rem',
+              marginTop: '1.1rem',
+              paddingBottom: '0.35rem',
+              borderBottom: '1px solid var(--rule-hairline)',
+              fontSize: '0.78rem',
+              color: 'var(--ink-secondary)',
+            }}
+          >
+            <strong>Regional Indicators (2013–2023)</strong>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <svg width="20" height="8" aria-hidden="true">
+                  <line x1="0" y1="4" x2="20" y2="4" stroke="#111315" strokeWidth="2.4" />
+                </svg>
+                {region.shortName}
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <svg width="20" height="8" aria-hidden="true">
+                  <line
+                    x1="0"
+                    y1="4"
+                    x2="20"
+                    y2="4"
+                    stroke="#1D4E89"
+                    strokeWidth="2"
+                    strokeDasharray="4 3"
+                  />
+                </svg>
+                Regional average ({excludeNcr ? '16 regions, without NCR' : 'all valid regions'})
+              </span>
+            </div>
+          </div>
+
+          {/* 2x2 Small-Multiples Indicators (2013–2023) */}
+          <div
+            className="explorer-covariates-grid"
+            style={{ marginTop: '0.75rem' }}
+            aria-label="2013 to 2023 regional indicators"
+          >
             {COVARIATE_KEYS.map((cov) => (
               <MiniCovariateChart
                 key={cov}

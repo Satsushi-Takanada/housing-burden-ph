@@ -3,16 +3,18 @@ import { extent } from 'd3-array';
 import { scaleLinear } from 'd3-scale';
 import { line } from 'd3-shape';
 import { thesisConfig } from '../content/thesisConfig';
-import { housingDataset, getRegionMeta } from '../lib/dataset';
+import { getRegionMeta } from '../lib/dataset';
 import {
   formatAxisTick,
   formatExactTableValue,
   formatMetricValue,
+  formatRegionLabel,
   getMetricAggregate,
   getMetricValue,
   getMetricYears,
+  MAP_ORDERED_REGION_IDS,
 } from '../lib/dataSelectors';
-import type { MetricKey, RegionId } from '../types/data';
+import type { IslandGroup, MetricKey, RegionId } from '../types/data';
 import { FigurePlate } from './FigurePlate';
 
 interface CompareViewProps {
@@ -112,6 +114,7 @@ export function CompareView({
 }: CompareViewProps): ReactNode {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [indexedMode, setIndexedMode] = useState(false);
+  const [limitNotice, setLimitNotice] = useState<string>('');
 
   const years = useMemo(() => getMetricYears(metric), [metric]);
   const startYear = years[0] ?? 2013;
@@ -126,12 +129,26 @@ export function CompareView({
 
   const toggleRegion = (rid: RegionId): void => {
     if (compareRegions.includes(rid)) {
-      if (compareRegions.length <= 2) return; // Enforce 2–4 regions
+      setLimitNotice('');
       onChangeCompareRegions(compareRegions.filter((id) => id !== rid));
     } else {
-      if (compareRegions.length >= 4) return;
-      onChangeCompareRegions([...compareRegions, rid]);
+      if (compareRegions.length >= 4) {
+        setLimitNotice('Maximum of 4 regions selected. Deselect one or click Clear to add another.');
+        return;
+      }
+      const next = [...compareRegions, rid];
+      onChangeCompareRegions(next);
+      setLimitNotice(
+        next.length === 4
+          ? '4-region limit reached. Remove a region or click Clear to pick another.'
+          : ''
+      );
     }
+  };
+
+  const clearRegions = (): void => {
+    onChangeCompareRegions([]);
+    setLimitNotice('Selection cleared. Choose 1 to 4 regions to compare.');
   };
 
   // Build series per selected region (respecting Ilocos GRDPpc exclusion)
@@ -239,15 +256,18 @@ export function CompareView({
     <div className="table-scroll">
       <table className="broadsheet-table">
         <caption>
-          Figure 4 multi-region comparison ({varDoc.label}, {startYear}–{endYear}):{' '}
-          {compareRegions.map((id) => getRegionMeta(id).code).join(', ')} and unweighted simple mean.
+          Figure 4 region comparison ({varDoc.label}, {startYear}–{endYear}):{' '}
+          {compareRegions.length > 0
+            ? compareRegions.map((id) => formatRegionLabel(getRegionMeta(id), 'tableHeader')).join(', ')
+            : 'no regions selected'}{' '}
+          and regional average.
         </caption>
         <thead>
           <tr>
             <th scope="col">Year</th>
             {regionSeriesList.map((s) => (
               <th key={s.region.id} scope="col" className="num">
-                {s.region.code} ({s.region.shortName})
+                {formatRegionLabel(s.region, 'tableHeader')}
               </th>
             ))}
             <th scope="col" className="num">
@@ -305,9 +325,13 @@ export function CompareView({
           title={`${varDoc.label} Comparison (${startYear}–${endYear})${
             effectiveIndexed ? ` — Growth Since ${startYear} (= 100)` : ''
           }`}
-          subtitle={`Comparing ${regionSeriesList
-            .map((s) => `${s.region.shortName} (${s.region.code})`)
-            .join(', ')} alongside the regional average (${varDoc.unitDisplay}).`}
+          subtitle={
+            regionSeriesList.length > 0
+              ? `Comparing ${regionSeriesList
+                  .map((s) => formatRegionLabel(s.region, 'tableHeader'))
+                  .join(', ')} alongside the regional average (${varDoc.unitDisplay}).`
+              : `Select 1 to 4 regions below to compare ${varDoc.label.toLowerCase()} alongside the regional average.`
+          }
           sourceLine="Source: Thesis workbook (All Data for Housing Burden.xlsx). Dotted gray line shows the simple average across regions."
           filenameBase={`figure-4-compare-${metric}-${compareRegions.join('-')}${effectiveIndexed ? '-idx' : ''}`}
           svgRef={svgRef}
@@ -384,55 +408,134 @@ export function CompareView({
                 </div>
               </div>
 
-              {/* Row 3: 17-region multi-select chip rail (2 to 4 selected) */}
+              {/* Row 3: 17-region chip selector grouped by island (same order as tile map) */}
               <div>
                 <div
                   style={{
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.06em',
-                    color: 'var(--ink-muted)',
-                    marginBottom: '0.4rem',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    marginBottom: '0.5rem',
                   }}
                 >
-                  Select 2–4 Regions ({compareRegions.length}/4 active)
+                  <span
+                    style={{
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      color: 'var(--ink-secondary)',
+                    }}
+                  >
+                    Select up to 4 regions ({compareRegions.length}/4 selected)
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                    <span
+                      role="status"
+                      aria-live="polite"
+                      style={{
+                        fontSize: '0.76rem',
+                        color:
+                          compareRegions.length >= 4
+                            ? 'var(--accent-vermilion)'
+                            : 'var(--ink-muted)',
+                        fontWeight: compareRegions.length >= 4 ? 600 : 400,
+                      }}
+                    >
+                      {limitNotice ||
+                        (compareRegions.length >= 4
+                          ? 'Maximum of 4 regions selected. Remove one or click Clear to pick another.'
+                          : '')}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-subtle"
+                      disabled={compareRegions.length === 0}
+                      onClick={clearRegions}
+                    >
+                      Clear
+                    </button>
+                  </div>
                 </div>
-                <div className="chip-grid" role="group" aria-label="Choose 2 to 4 regions to compare">
-                  {housingDataset.regions.map((r) => {
-                    const idx = compareRegions.indexOf(r.id);
-                    const isSelected = idx !== -1;
-                    const style = isSelected ? SERIES_STYLES[idx % SERIES_STYLES.length] : null;
-                    const disabled =
-                      (!isSelected && compareRegions.length >= 4) ||
-                      (isSelected && compareRegions.length <= 2);
-                    return (
-                      <button
-                        key={r.id}
-                        type="button"
-                        className="region-chip"
-                        aria-pressed={isSelected}
-                        disabled={disabled}
-                        onClick={() => toggleRegion(r.id)}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  {(['Luzon', 'Visayas', 'Mindanao'] as IslandGroup[]).map((group) => (
+                    <div
+                      key={group}
+                      role="group"
+                      aria-label={`${group} regions`}
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: '68px',
+                          fontSize: '0.74rem',
+                          fontWeight: 700,
+                          color: 'var(--ink-muted)',
+                          flexShrink: 0,
+                        }}
                       >
-                        {style && (
-                          <span
-                            className="chip-swatch"
-                            style={{ backgroundColor: style.color }}
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span className="mono">{r.code}</span>
-                        <span>{r.shortName}</span>
-                      </button>
-                    );
-                  })}
+                        {group}
+                      </span>
+                      <div className="chip-grid" style={{ flex: 1 }}>
+                        {MAP_ORDERED_REGION_IDS[group].map((rid) => {
+                          const r = getRegionMeta(rid);
+                          const idx = compareRegions.indexOf(r.id);
+                          const isSelected = idx !== -1;
+                          const style = isSelected
+                            ? SERIES_STYLES[idx % SERIES_STYLES.length]
+                            : null;
+                          const disabled = !isSelected && compareRegions.length >= 4;
+                          return (
+                            <button
+                              key={r.id}
+                              type="button"
+                              className="region-chip"
+                              aria-pressed={isSelected}
+                              disabled={disabled}
+                              onClick={() => toggleRegion(r.id)}
+                            >
+                              {style && (
+                                <span
+                                  className="chip-swatch"
+                                  style={{ backgroundColor: style.color }}
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span>{formatRegionLabel(r, 'chip')}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
           }
           tableView={tableView}
         >
+          {compareRegions.length === 0 && (
+            <div
+              role="note"
+              style={{
+                padding: '0.75rem 0.95rem',
+                marginBottom: '0.75rem',
+                background: 'var(--bg-band)',
+                border: '1px solid var(--rule-hairline)',
+                fontSize: '0.84rem',
+                color: 'var(--ink-secondary)',
+              }}
+            >
+              No regions selected. Choose 1 to 4 regions above (or a Quick Pick) to overlay them
+              against the regional average.
+            </div>
+          )}
           <div className="chart-scroll-x">
             <svg
               ref={svgRef}

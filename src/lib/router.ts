@@ -48,13 +48,13 @@ function parseRegionId(raw: string | null, fallback: RegionId): RegionId {
 }
 
 function parseCompareRegions(raw: string | null): RegionId[] {
-  if (!raw) return [13, 16, 14];
+  if (raw === null) return [13, 16, 14];
+  if (raw.trim() === '') return [];
   const parsed = raw
     .split(',')
     .map((s) => Number(s.trim()))
     .filter((n): n is RegionId => Number.isInteger(n) && n >= 1 && n <= 17);
-  const unique = Array.from(new Set(parsed)).slice(0, 4);
-  return unique.length >= 2 ? unique : [13, 16, 14];
+  return Array.from(new Set(parsed)).slice(0, 4);
 }
 
 export function readStateFromLocation(): UrlAppState {
