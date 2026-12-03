@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { extent } from 'd3-array';
 import { scaleBand, scaleLinear, scaleLog } from 'd3-scale';
 import { thesisConfig } from '../content/thesisConfig';
@@ -177,6 +177,8 @@ export function RelationshipScatterView({
   onSelectRegion,
 }: RelationshipScatterViewProps): ReactNode {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const scatterDotRefs = useRef<Record<string, SVGGElement | null>>({});
+  const barRefs = useRef<Partial<Record<PanelYear, SVGGElement | null>>>({});
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const logX = scale === 'log';
 
@@ -360,8 +362,21 @@ export function RelationshipScatterView({
     scatter.points.find((p) => p.region.id === selectedRegionId && p.year === 2023) ??
     scatter.points.find((p) => p.region.id === selectedRegionId);
 
+  const focusablePoints = useMemo(
+    () =>
+      scatter.points
+        .filter((pt) => !(scope === 'pooled' && pt.year !== 2023 && pt.region.id !== selectedRegionId))
+        .sort((a, b) => a.x - b.x),
+    [scatter.points, scope, selectedRegionId]
+  );
+
   const tableView = (
-    <div className="table-scroll">
+    <div
+      className="table-scroll"
+      tabIndex={0}
+      role="region"
+      aria-label={`Figure 5 data table: Housing Burden vs. ${varDoc.label}`}
+    >
       <table className="broadsheet-table">
         <caption>
           Figure 5 data: Housing Burden vs. {varDoc.label} (
@@ -388,7 +403,9 @@ export function RelationshipScatterView({
               key={pt.key}
               className={pt.region.id === selectedRegionId ? 'row-selected' : undefined}
             >
-              <td className="mono">{formatYearWithEst('housingBurden', pt.year)}</td>
+              <th scope="row" className="mono">
+                {formatYearWithEst('housingBurden', pt.year)}
+              </th>
               <td className="mono">{pt.region.code}</td>
               <td>{pt.region.name}</td>
               <td>{pt.region.islandGroup}</td>
@@ -426,6 +443,7 @@ export function RelationshipScatterView({
         <FigurePlate
           id="figure-5"
           figureNumber="Figure 5"
+          headingLevel="h3"
           title={scatterFindingTitle}
           subtitle={`Each point represents one region-year (${
             effectiveLogX ? 'log scale' : 'regular scale'
@@ -645,7 +663,7 @@ export function RelationshipScatterView({
                     y={yScale(tick) + 4}
                     textAnchor="end"
                     fontSize={10.5}
-                    fill="#565E67"
+                    fill="#485059"
                     className="tick-label"
                   >
                     {tick}
@@ -668,7 +686,7 @@ export function RelationshipScatterView({
                     y={scatterBottomY + 17}
                     textAnchor="middle"
                     fontSize={10.5}
-                    fill="#565E67"
+                    fill="#485059"
                     className="tick-label"
                   >
                     {formatAxisTick(covariate, tick)}
@@ -709,7 +727,7 @@ export function RelationshipScatterView({
                 y={scatterBottomY + 4}
                 textAnchor="end"
                 fontSize={9.5}
-                fill="#565E67"
+                fill="#485059"
                 className="tick-label"
               >
                 0
@@ -849,34 +867,52 @@ export function RelationshipScatterView({
                       : 0.45
                     : 0.88;
 
+                const handleDotKeyDown = (e: KeyboardEvent<SVGGElement>): void => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectRegion(pt.region.id);
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setHoveredKey(null);
+                    (e.currentTarget as SVGGElement).blur();
+                  } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                    const idx = focusablePoints.findIndex((p) => p.key === pt.key);
+                    const nextPt = focusablePoints[idx + (e.key === 'ArrowRight' ? 1 : -1)];
+                    if (nextPt) {
+                      e.preventDefault();
+                      setHoveredKey(nextPt.key);
+                      scatterDotRefs.current[nextPt.key]?.focus();
+                    }
+                  }
+                };
+
                 return (
                   <g
                     key={pt.key}
+                    ref={(el) => {
+                      scatterDotRefs.current[pt.key] = el;
+                    }}
                     className="dot-btn-group"
                     role="button"
                     tabIndex={scope === 'pooled' && pt.year !== 2023 && !isSelectedReg ? -1 : 0}
-                    aria-label={`${formatRegionLabel(pt.region, 'full')}, ${pt.year}: ${varDoc.shortLabel} ${formatMetricValue(covariate, pt.x)}, Housing Burden ${formatMetricValue('housingBurden', pt.y)}`}
+                    aria-pressed={isSelectedReg}
+                    aria-label={`${formatRegionLabel(pt.region, 'full')}, ${pt.year}: ${varDoc.shortLabel} ${formatMetricValue(covariate, pt.x)}, Housing Burden ${formatMetricValue('housingBurden', pt.y)}. Use left or right arrow keys to move across points, Enter to select.`}
                     onClick={() => onSelectRegion(pt.region.id)}
                     onMouseEnter={() => setHoveredKey(pt.key)}
                     onMouseLeave={() => setHoveredKey(null)}
                     onFocus={() => setHoveredKey(pt.key)}
                     onBlur={() => setHoveredKey(null)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onSelectRegion(pt.region.id);
-                      }
-                    }}
+                    onKeyDown={handleDotKeyDown}
                   >
-                    <circle cx={cx} cy={cy} r={10} fill="transparent" />
+                    <circle cx={cx} cy={cy} r={14} fill="transparent" />
                     <circle
                       className="dot-focus-ring"
                       cx={cx}
                       cy={cy}
-                      r={radius + 4}
+                      r={radius + 5}
                       fill="none"
                       stroke="transparent"
-                      strokeWidth={2.2}
+                      strokeWidth={2.5}
                     />
                     <ScatterGlyph
                       islandGroup={pt.region.islandGroup}
@@ -986,7 +1022,7 @@ export function RelationshipScatterView({
                     y={rYScale(rv) + 3.5}
                     textAnchor="end"
                     fontSize={10}
-                    fill="#565E67"
+                    fill="#485059"
                     className="tick-label"
                   >
                     {rv > 0 ? `+${rv.toFixed(1)}` : rv.toFixed(1)}
@@ -1006,7 +1042,7 @@ export function RelationshipScatterView({
               />
 
               {/* 11 Interactive Year Bars (All regions) + Dots (Without NCR) with BOTH values labeled */}
-              {scatter.yearlyCorrs.map((item) => {
+              {scatter.yearlyCorrs.map((item, barIdx) => {
                 const bx = rBandScale(item.year) ?? padL;
                 const bw = rBandScale.bandwidth();
                 const cx = bx + bw / 2;
@@ -1029,21 +1065,35 @@ export function RelationshipScatterView({
                       ? yNoNcr - 14
                       : yNoNcr - 7;
 
+                const handleBarKeyDown = (e: KeyboardEvent<SVGGElement>): void => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onChangeScope(isSelectedYr ? 'pooled' : item.year);
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    onChangeScope('pooled');
+                  } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                    const nextItem = scatter.yearlyCorrs[barIdx + (e.key === 'ArrowRight' ? 1 : -1)];
+                    if (nextItem) {
+                      e.preventDefault();
+                      barRefs.current[nextItem.year]?.focus();
+                    }
+                  }
+                };
+
                 return (
                   <g
                     key={item.year}
+                    ref={(el) => {
+                      barRefs.current[item.year] = el;
+                    }}
                     className="dot-btn-group"
                     role="button"
                     tabIndex={0}
                     aria-pressed={isSelectedYr}
-                    aria-label={`${item.year} correlation for ${varDoc.shortLabel}: all regions r = ${formatCorrelationR(item.rAllValid)}, without NCR r = ${formatCorrelationR(item.rExclNcr)}. Press Enter to isolate ${item.year}.`}
+                    aria-label={`${item.year} correlation for ${varDoc.shortLabel}: all regions r = ${formatCorrelationR(item.rAllValid)}, without NCR r = ${formatCorrelationR(item.rExclNcr)}. Press Enter to isolate ${item.year}, Escape for all years, or arrow keys to move years.`}
                     onClick={() => onChangeScope(isSelectedYr ? 'pooled' : item.year)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onChangeScope(isSelectedYr ? 'pooled' : item.year);
-                      }
-                    }}
+                    onKeyDown={handleBarKeyDown}
                   >
                     <rect
                       x={bx - 3}
@@ -1051,6 +1101,17 @@ export function RelationshipScatterView({
                       width={bw + 6}
                       height={stripH + 22}
                       fill={isSelectedYr ? '#E7EFF7' : 'transparent'}
+                    />
+                    <rect
+                      className="bar-focus-ring"
+                      x={bx - 4}
+                      y={stripTop - 2}
+                      width={bw + 8}
+                      height={stripH + 24}
+                      fill="none"
+                      stroke="transparent"
+                      strokeWidth={2.5}
+                      opacity={0}
                     />
 
                     {/* Bar = All regions */}
@@ -1114,7 +1175,7 @@ export function RelationshipScatterView({
                       textAnchor="middle"
                       fontSize={10}
                       fontWeight={isSelectedYr ? 700 : 500}
-                      fill={isSelectedYr ? '#111315' : '#565E67'}
+                      fill={isSelectedYr ? '#111315' : '#485059'}
                       className="tick-label"
                     >
                       {item.year}

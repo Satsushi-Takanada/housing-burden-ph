@@ -246,7 +246,7 @@ export function CompareView({
         text: `Avg ${
           effectiveIndexed ? lastM.plotVal.toFixed(1) : formatMetricValue(metric, lastM.raw)
         }`,
-        color: '#565E67',
+        color: '#485059',
         targetY: yScale(lastM.plotVal),
       });
     }
@@ -290,7 +290,12 @@ export function CompareView({
     return `${leader.region.shortName} leads selected regions in ${varDoc.shortLabel.toLowerCase()} at ${leaderStr} vs. ${trailer.region.shortName} at ${formatMetricValue(metric, trailer.raw)}, ${endYear}`;
   }, [regionSeriesList, varDoc.shortLabel, startYear, endYear, effectiveIndexed, metric]);
   const tableView = (
-    <div className="table-scroll">
+    <div
+      className="table-scroll"
+      tabIndex={0}
+      role="region"
+      aria-label={`Figure 4 data table: ${varDoc.label} region comparison (${startYear} to ${endYear})`}
+    >
       <table className="broadsheet-table">
         <caption>
           Figure 4 region comparison ({varDoc.label}, {startYear}–{endYear}):{' '}
@@ -315,7 +320,9 @@ export function CompareView({
         <tbody>
           {years.map((yr, idx) => (
             <tr key={yr} className={yr === activeYear ? 'row-selected' : undefined}>
-              <td className="mono">{formatYearWithEst(metric, yr)}</td>
+              <th scope="row" className="mono">
+                {formatYearWithEst(metric, yr)}
+              </th>
               {regionSeriesList.map((s) => {
                 const pt = s.points[idx];
                 return (
@@ -366,6 +373,7 @@ export function CompareView({
         <FigurePlate
           id="figure-4"
           figureNumber="Figure 4"
+          headingLevel="h3"
           title={compareFindingTitle}
           subtitle={
             regionSeriesList.length > 0
@@ -434,8 +442,14 @@ export function CompareView({
               {/* Row 2: Quick comparison presets */}
               <div className="cartogram-toolbar-row">
                 <div className="control-group">
-                  <span className="control-label">Quick Picks</span>
-                  <div className="milestone-buttons">
+                  <span className="control-label" id="compare-presets-label">
+                    Quick Picks
+                  </span>
+                  <div
+                    className="milestone-buttons"
+                    role="group"
+                    aria-labelledby="compare-presets-label"
+                  >
                     {COMPARE_PRESETS.map((preset) => (
                       <button
                         key={preset.label}
@@ -586,7 +600,7 @@ export function CompareView({
               width="100%"
               className="dotstrip-svg"
               role="img"
-              aria-label={`Multi-region line comparison of ${varDoc.label} from ${startYear} to ${endYear} for ${compareRegions.map((id) => getRegionMeta(id).name).join(', ')}.`}
+              aria-label={`Line comparison of ${varDoc.label} from ${startYear} to ${endYear}: ${compareFindingTitle}.`}
               style={{ display: 'block', width: '100%', height: 'auto' }}
             >
               {/* Y-axis gridlines & labels */}
@@ -605,7 +619,7 @@ export function CompareView({
                     y={yScale(tick) + 4}
                     textAnchor="end"
                     fontSize={10.5}
-                    fill="#565E67"
+                    fill="#485059"
                     className="tick-label"
                   >
                     {effectiveIndexed ? tick.toFixed(0) : formatAxisTick(metric, tick)}
@@ -635,7 +649,7 @@ export function CompareView({
                     y={svgH - pad.bottom + 4}
                     textAnchor="end"
                     fontSize={10}
-                    fill="#565E67"
+                    fill="#485059"
                     className="tick-label"
                   >
                     0
@@ -694,9 +708,9 @@ export function CompareView({
                     .y((d) => yScale(d.plotVal))(meanSeries) ?? ''
                 }
                 fill="none"
-                stroke="#7A818A"
-                strokeWidth={1.6}
-                strokeDasharray="2 4"
+                stroke="#485059"
+                strokeWidth={1.7}
+                strokeDasharray="3 4"
               />
 
               {/* Selected region lines & geometric markers */}
@@ -776,7 +790,7 @@ export function CompareView({
                     y={svgH - pad.bottom + 18}
                     textAnchor="middle"
                     fontSize={10.5}
-                    fill="#565E67"
+                    fill="#485059"
                     className="tick-label"
                   >
                     {yr}

@@ -143,8 +143,25 @@ export function SchematicCartogram({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const tileRefs = useRef<Partial<Record<RegionId, SVGGElement | null>>>({});
   const [isPlaying, setIsPlaying] = useState(false);
+  const [playSpeed, setPlaySpeed] = useState<0.5 | 1 | 2>(1);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
 
   const burdenYears = housingDataset.metadata.burdenYears;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (e: MediaQueryListEvent): void => {
+      setPrefersReducedMotion(e.matches);
+      if (e.matches) setIsPlaying(false);
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   // Pause auto-play when switching into Delta mode
   useEffect(() => {
@@ -153,24 +170,40 @@ export function SchematicCartogram({
     }
   }, [mode, isPlaying]);
 
-  // Scrubber playback timer (respects prefers-reduced-motion with gentler non-jarring cadence)
+  // Scrubber playback timer: honors prefers-reduced-motion, respects speed, and stops at 2023
   useEffect(() => {
-    if (!isPlaying) return;
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const intervalMs = prefersReduced ? 1100 : 680;
+    if (!isPlaying || prefersReducedMotion) return;
+    const baseMs = playSpeed === 0.5 ? 1300 : playSpeed === 2 ? 360 : 700;
 
-    const timer = window.setInterval(() => {
+    const timer = window.setTimeout(() => {
       const idx = burdenYears.indexOf(year);
-      const nextYear = burdenYears[(idx + 1) % burdenYears.length];
+      if (idx < 0 || idx >= burdenYears.length - 1) {
+        setIsPlaying(false);
+        return;
+      }
+      const nextYear = burdenYears[idx + 1];
       if (nextYear !== undefined) {
         onSelectYear(nextYear, true);
+        if (nextYear === burdenYears[burdenYears.length - 1]) {
+          setIsPlaying(false);
+        }
       }
-    }, intervalMs);
+    }, baseMs);
 
-    return () => window.clearInterval(timer);
-  }, [isPlaying, year, burdenYears, onSelectYear]);
+    return () => window.clearTimeout(timer);
+  }, [isPlaying, prefersReducedMotion, playSpeed, year, burdenYears, onSelectYear]);
+
+  const handleTogglePlay = (): void => {
+    if (prefersReducedMotion) return;
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+    if (year === burdenYears[burdenYears.length - 1]) {
+      onSelectYear(2009, true);
+    }
+    setIsPlaying(true);
+  };
 
   // Level-mode data & sequential scale (rescales dynamically when Exclude NCR is active)
   const levelData = useMemo(
@@ -283,6 +316,12 @@ export function SchematicCartogram({
       onSelectRegion(region.id);
       return;
     }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setIsPlaying(false);
+      (e.currentTarget as SVGGElement).blur();
+      return;
+    }
     if (
       e.key === 'ArrowUp' ||
       e.key === 'ArrowDown' ||
@@ -325,7 +364,16 @@ export function SchematicCartogram({
         }. Regional average ${excludeNcr ? '(without NCR) ' : ''}moved ${formatSignedDeltaPct(deltaData.meanDeltaPct)} (${formatSignedDeltaPts(deltaData.meanDeltaPts)} pts).`;
 
   const tableView = (
-    <div className="table-scroll">
+    <div
+      className="table-scroll"
+      tabIndex={0}
+      role="region"
+      aria-label={
+        mode === 'level'
+          ? `Figure 2 data table: ${year} regional housing burden`
+          : `Figure 2 data table: housing burden change from ${deltaFrom} to ${deltaTo}`
+      }
+    >
       {mode === 'level' ? (
         <table className="broadsheet-table">
           <caption>
@@ -360,7 +408,7 @@ export function SchematicCartogram({
               >
                 <td className="mono">{r.excludedByToggle ? 'Excl.' : `#${r.rank}`}</td>
                 <td className="mono">{r.region.code}</td>
-                <td>{r.region.name}</td>
+                <th scope="row">{r.region.name}</th>
                 <td>{r.region.islandGroup}</td>
                 <td className="num">{formatMetricValue('housingBurden', r.value)}</td>
                 <td className="num">
@@ -410,7 +458,7 @@ export function SchematicCartogram({
               >
                 <td className="mono">{r.excludedByToggle ? 'Excl.' : `#${r.rank}`}</td>
                 <td className="mono">{r.region.code}</td>
-                <td>{r.region.name}</td>
+                <th scope="row">{r.region.name}</th>
                 <td className="num">{formatMetricValue('housingBurden', r.fromValue)}</td>
                 <td className="num">{formatMetricValue('housingBurden', r.toValue)}</td>
                 <td className="num">{formatSignedDeltaPts(r.deltaPts)}</td>
@@ -538,7 +586,22 @@ export function SchematicCartogram({
                       type="button"
                       className="btn btn-sm btn-primary"
                       aria-pressed={isPlaying}
-                      onClick={() => setIsPlaying((p) => !p)}
+                      disabled={prefersReducedMotion}
+                      aria-label={
+                        prefersReducedMotion
+                          ? 'Playback disabled because reduced motion is enabled'
+                          : isPlaying
+                            ? 'Pause playback'
+                            : 'Play 2009 to 2023'
+                      }
+                      title={
+                        prefersReducedMotion
+                          ? 'Reduced motion is enabled — use Prev, Next, or the year slider'
+                          : isPlaying
+                            ? 'Pause timeline playback'
+                            : 'Step from 2009 through 2023 and stop at 2023'
+                      }
+                      onClick={handleTogglePlay}
                     >
                       {isPlaying ? 'Pause' : 'Play 2009–23'}
                     </button>
@@ -551,6 +614,22 @@ export function SchematicCartogram({
                     >
                       Next →
                     </button>
+                    <label htmlFor="playback-speed-select" className="sr-only">
+                      Playback speed
+                    </label>
+                    <select
+                      id="playback-speed-select"
+                      className="year-select"
+                      style={{ minHeight: '36px', padding: '0.2rem 0.45rem', fontSize: '0.78rem' }}
+                      aria-label="Playback speed"
+                      disabled={prefersReducedMotion}
+                      value={String(playSpeed)}
+                      onChange={(e) => setPlaySpeed(Number(e.target.value) as 0.5 | 1 | 2)}
+                    >
+                      <option value="0.5">0.5× speed</option>
+                      <option value="1">1× speed</option>
+                      <option value="2">2× speed</option>
+                    </select>
                   </div>
 
                   <div className="scrubber-range-wrap">
@@ -656,8 +735,12 @@ export function SchematicCartogram({
                 ref={svgRef}
                 viewBox={`0 0 ${svgWidth} ${svgHeight}`}
                 width="100%"
-                role="grid"
-                aria-label={`17-region Philippine schematic tile cartogram in ${mode === 'level' ? `level mode for ${year}` : `delta mode for ${deltaFrom} to ${deltaTo}`}. Use arrow keys to move across regions and Enter to select.`}
+                role="img"
+                aria-label={
+                  mode === 'level'
+                    ? `Tile map of 17 Philippine regions in ${year}: ${topLevelRegion.name} is highest at ${formatMetricValue('housingBurden', levelData.aggregate.max.value)}, ${lowLevelRegion.name} is lowest at ${formatMetricValue('housingBurden', levelData.aggregate.min.value)}, and the regional average is ${formatMetricValue('housingBurden', levelData.aggregate.simpleMean)}.`
+                    : `Tile map of housing burden change from ${deltaFrom} to ${deltaTo}: regional average moved ${formatSignedDeltaPct(deltaData.meanDeltaPct)}.`
+                }
                 style={{ display: 'block', maxWidth: '580px', width: '100%', height: 'auto', marginInline: 'auto' }}
               >
                 <defs>
@@ -681,11 +764,11 @@ export function SchematicCartogram({
                   fontSize={10.5}
                   fontWeight={700}
                   letterSpacing={1.2}
-                  fill="#565E67"
+                  fill="#485059"
                 >
                   LUZON
                 </text>
-                <text x={10} y={getTileY(1) + tileH / 2 + 18} fontSize={9.5} fill="#565E67">
+                <text x={10} y={getTileY(1) + tileH / 2 + 18} fontSize={9.5} fill="#485059">
                   8 regions
                 </text>
 
@@ -705,11 +788,11 @@ export function SchematicCartogram({
                   fontSize={10.5}
                   fontWeight={700}
                   letterSpacing={1.2}
-                  fill="#565E67"
+                  fill="#485059"
                 >
                   VISAYAS
                 </text>
-                <text x={10} y={getTileY(4) + tileH / 2 + 12} fontSize={9.5} fill="#565E67">
+                <text x={10} y={getTileY(4) + tileH / 2 + 12} fontSize={9.5} fill="#485059">
                   3 regions
                 </text>
 
@@ -729,11 +812,11 @@ export function SchematicCartogram({
                   fontSize={10.5}
                   fontWeight={700}
                   letterSpacing={1.2}
-                  fill="#565E67"
+                  fill="#485059"
                 >
                   MINDANAO
                 </text>
-                <text x={10} y={getTileY(5) + tileH + 12} fontSize={9.5} fill="#565E67">
+                <text x={10} y={getTileY(5) + tileH + 12} fontSize={9.5} fill="#485059">
                   6 regions
                 </text>
 
@@ -752,6 +835,12 @@ export function SchematicCartogram({
                   let primaryReadout = '';
                   let ariaDetail = '';
 
+                  const isAboveAverage =
+                    !isExcluded &&
+                    mode === 'level' &&
+                    lvl !== undefined &&
+                    lvl.value > levelData.aggregate.simpleMean;
+
                   if (isExcluded) {
                     fill = 'url(#excl-hatch)';
                     ink = '#3F464E';
@@ -761,7 +850,7 @@ export function SchematicCartogram({
                     fill = seqScale(lvl.value);
                     ink = pickContrastInk(fill);
                     primaryReadout = formatMetricValue('housingBurden', lvl.value);
-                    ariaDetail = `Housing burden ${primaryReadout} in ${year}, rank ${lvl.rank} of ${levelData.aggregate.n}`;
+                    ariaDetail = `Housing burden ${primaryReadout} in ${year}, ${isAboveAverage ? 'above' : 'at or below'} regional average, rank ${lvl.rank} of ${levelData.aggregate.n}`;
                   } else if (mode === 'delta' && dlt) {
                     const metricVal = deltaUnit === 'pct' ? dlt.deltaPct : dlt.deltaPts;
                     fill = divScale(metricVal);
@@ -785,7 +874,7 @@ export function SchematicCartogram({
                       role="button"
                       tabIndex={0}
                       aria-pressed={isSelected}
-                      aria-label={`${region.name} (${region.code}), ${region.islandGroup}. ${ariaDetail}.`}
+                      aria-label={`${formatRegionLabel(region, 'full')}, ${region.islandGroup}. ${ariaDetail}.`}
                       onClick={() => onSelectRegion(region.id)}
                       onKeyDown={handleTileKeyDown(region)}
                     >
@@ -797,9 +886,24 @@ export function SchematicCartogram({
                         width={tileW}
                         height={tileH}
                         fill={fill}
-                        stroke={isSelected ? '#111315' : '#8F887A'}
+                        stroke={isSelected ? '#111315' : '#766F63'}
                         strokeWidth={isSelected ? 2.5 : 1}
                       />
+
+                      {/* Non-color above-average marker in top-right corner (WCAG 1.4.1) */}
+                      {isAboveAverage && (
+                        <text
+                          x={x + tileW - 8}
+                          y={y + 16}
+                          textAnchor="end"
+                          fontSize={10}
+                          fontWeight={700}
+                          fill={ink}
+                          aria-hidden="true"
+                        >
+                          ▲
+                        </text>
+                      )}
 
                       {/* Keyboard focus outline */}
                       <rect
@@ -877,6 +981,10 @@ export function SchematicCartogram({
                       <span>{seqMin} (Lower)</span>
                       <span>{Math.round((seqMin + seqMax) / 2)}</span>
                       <span>{seqMax} (Higher)</span>
+                    </div>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)', marginTop: '0.15rem' }}>
+                      <strong>▲</strong> Top-right triangle marks regions above the {year} regional
+                      average ({formatMetricValue('housingBurden', levelData.aggregate.simpleMean)}).
                     </div>
                   </>
                 ) : (
@@ -1049,7 +1157,7 @@ export function SchematicCartogram({
                         y={sparkY(tv) + 3}
                         textAnchor="end"
                         fontSize={9}
-                        fill="#565E67"
+                        fill="#485059"
                         className="tick-label"
                       >
                         {tv}
@@ -1135,7 +1243,7 @@ export function SchematicCartogram({
                       y={sparkH - 6}
                       textAnchor="middle"
                       fontSize={9}
-                      fill="#565E67"
+                      fill="#485059"
                       className="tick-label"
                     >
                       {yr}

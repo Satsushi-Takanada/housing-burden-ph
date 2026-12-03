@@ -8,7 +8,8 @@ import { RegionExplorer } from './components/RegionExplorer';
 import { RelationshipScatterView } from './components/RelationshipScatterView';
 import { SchematicCartogram } from './components/SchematicCartogram';
 import { thesisConfig } from './content/thesisConfig';
-import { housingDataset } from './lib/dataset';
+import { getRegionMeta, housingDataset } from './lib/dataset';
+import { formatRegionLabel } from './lib/dataSelectors';
 import { useAppRouter, type SectionId } from './lib/router';
 import type { RegionId } from './types/data';
 
@@ -16,7 +17,22 @@ export function App(): ReactNode {
   const { state, updateState } = useAppRouter();
   const [highlightedFigure, setHighlightedFigure] = useState<string | null>(null);
   const [footerCopied, setFooterCopied] = useState(false);
+  const [liveAnnouncement, setLiveAnnouncement] = useState('');
   const highlightTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(false);
+
+  useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
+    const region = getRegionMeta(state.regionId);
+    setLiveAnnouncement(
+      `Updated view: ${formatRegionLabel(region, 'full')}, year ${state.year}, ${
+        state.excludeNcr ? 'Without NCR (16 regions)' : 'All 17 regions'
+      }.`
+    );
+  }, [state.regionId, state.year, state.excludeNcr]);
 
   useEffect(() => {
     return () => {
@@ -83,6 +99,9 @@ export function App(): ReactNode {
       />
 
       <main id="main-content" tabIndex={-1} style={{ flex: 1 }}>
+        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {liveAnnouncement}
+        </div>
         {/* 1. Overview */}
         <HeroGapLedger
           year={state.year}

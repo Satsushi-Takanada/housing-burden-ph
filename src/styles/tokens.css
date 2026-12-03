@@ -15,14 +15,14 @@
   --bg-exclusion: #f7ece8;
 
   /* Rules & Borders */
-  --rule-hairline: #d6cfc2;
-  --rule-medium: #a9a193;
+  --rule-hairline: #d6cfc2;   /* Decorative gridlines & table row rules */
+  --rule-medium: #766f63;     /* 4.69:1 on #FAF8F4, 4.89:1 on #FFFDF9 — UI control borders (>= 3:1) */
   --rule-strong: #111315;
 
   /* Ink */
-  --ink-primary: #111315;     /* 17.5:1 on #FAF8F4 */
-  --ink-secondary: #3f464e;   /*  9.1:1 on #FAF8F4 */
-  --ink-muted: #565e67;       /*  6.2:1 on #FAF8F4 */
+  --ink-primary: #111315;     /* 17.55:1 on #FAF8F4 */
+  --ink-secondary: #3f464e;   /*  9.01:1 on #FAF8F4 */
+  --ink-muted: #485059;       /*  7.71:1 on #FAF8F4, 7.00:1 on #F1EDE4, 8.05:1 on #FFFDF9 */
   --ink-inverse: #faf8f4;
 
   /* Editorial & Analytical Accents (color-blind-safe cobalt / vermilion / amber) */

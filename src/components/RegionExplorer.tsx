@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { extent } from 'd3-array';
 import { scaleLinear } from 'd3-scale';
 import { line } from 'd3-shape';
@@ -62,7 +62,7 @@ function MiniCovariateChart({
     return (
       <div className="mini-chart-panel" aria-label={`${varDoc.label} — Unavailable for Ilocos Region`}>
         <div className="mini-chart-head">
-          <h3 className="mini-chart-title">{varDoc.label}</h3>
+          <h4 className="mini-chart-title">{varDoc.label}</h4>
           <span className="mini-chart-value" style={{ color: 'var(--ink-muted)' }}>
             Unavailable
           </span>
@@ -136,12 +136,12 @@ function MiniCovariateChart({
   return (
     <div className="mini-chart-panel">
       <div className="mini-chart-head">
-        <h3 className="mini-chart-title">
+        <h4 className="mini-chart-title">
           {varDoc.label}{' '}
           <span style={{ fontWeight: 400, fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
             ({varDoc.unitDisplay})
           </span>
-        </h3>
+        </h4>
         <span className="mini-chart-value">
           {panelYear}: {formatMetricValue(metric, activePoint?.value ?? null)}
         </span>
@@ -157,7 +157,7 @@ function MiniCovariateChart({
         viewBox={`0 0 ${w} ${h}`}
         width="100%"
         role="img"
-        aria-label={`${varDoc.label} for ${region.name}, 2013 to 2023, compared against the unweighted regional simple mean.`}
+        aria-label={`${varDoc.label} for ${region.name} from 2013 to 2023: ${panelYear} value is ${formatMetricValue(metric, activePoint?.value ?? null)} compared with regional average ${formatMetricValue(metric, activePoint?.simpleMean ?? null)}.`}
         style={{ display: 'block', background: '#FFFDF9', border: '1px solid #E2DCD0' }}
       >
         {/* Horizontal gridlines & ticks */}
@@ -176,7 +176,7 @@ function MiniCovariateChart({
               y={yScale(tick) + 3.5}
               textAnchor="end"
               fontSize={9.5}
-              fill="#565E67"
+              fill="#485059"
               className="tick-label"
             >
               {formatAxisTick(metric, tick)}
@@ -278,7 +278,7 @@ function MiniCovariateChart({
             y={h - 7}
             textAnchor="middle"
             fontSize={9.5}
-            fill="#565E67"
+            fill="#485059"
             className="tick-label"
           >
             {yr}
@@ -298,6 +298,7 @@ export function RegionExplorer({
   onSelectYear,
 }: RegionExplorerProps): ReactNode {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const yearDotRefs = useRef<Partial<Record<BurdenYear, SVGGElement | null>>>({});
   const [hoveredYear, setHoveredYear] = useState<BurdenYear | null>(null);
 
   const region = getRegionMeta(regionId);
@@ -363,11 +364,16 @@ export function RegionExplorer({
   const adjMeanEndY = labelsClose ? (meanEndY < regEndY ? meanEndY - 7 : meanEndY + 7) : meanEndY;
 
   const tableView = (
-    <div className="table-scroll">
+    <div
+      className="table-scroll"
+      tabIndex={0}
+      role="region"
+      aria-label={`Figure 3 data table for ${region.name}: housing burden and regional indicators`}
+    >
       <table className="broadsheet-table">
         <caption>
-          Figure 3 data for {region.name} ({region.code}): housing burden and regional indicators
-          compared with the regional average.
+          Figure 3 data for {formatRegionLabel(region, 'tableHeader')}: housing burden and regional
+          indicators compared with the regional average.
         </caption>
         <thead>
           <tr>
@@ -403,7 +409,9 @@ export function RegionExplorer({
             const popEst = yr >= 2013 && isEstimatedYear('population', yr);
             return (
               <tr key={yr} className={yr === year ? 'row-selected' : undefined}>
-                <td className="mono">{formatYearWithEst('housingBurden', yr)}</td>
+                <th scope="row" className="mono">
+                  {formatYearWithEst('housingBurden', yr)}
+                </th>
                 <td className="num">{formatExactTableValue('housingBurden', hb)}</td>
                 <td className="num">{formatExactTableValue('housingBurden', hbMean)}</td>
                 <td className="num">
@@ -475,6 +483,7 @@ export function RegionExplorer({
         <FigurePlate
           id="figure-3"
           figureNumber="Figure 3"
+          headingLevel="h3"
           title={explorerFindingTitle}
           subtitle={`Solid black line = ${region.shortName}; dashed blue line = average of ${
             excludeNcr ? '16 regions (without NCR)' : 'all 17 regions'
@@ -493,7 +502,7 @@ export function RegionExplorer({
               width="100%"
               className="dotstrip-svg"
               role="img"
-              aria-label={`Housing burden index trajectory for ${region.name} from 2009 to 2023 compared against the unweighted regional simple mean.`}
+              aria-label={`Line chart of housing burden for ${region.name} from 2009 to 2023: in ${inspectYear}, ${region.shortName} is ${formatMetricValue('housingBurden', activePoint?.value ?? null)} compared with the regional average of ${formatMetricValue('housingBurden', activePoint?.simpleMean ?? null)}.`}
               style={{ display: 'block', width: '100%', height: 'auto' }}
             >
               {/* Y-axis gridlines & labels */}
@@ -512,7 +521,7 @@ export function RegionExplorer({
                     y={yScale(tick) + 4}
                     textAnchor="end"
                     fontSize={11}
-                    fill="#565E67"
+                    fill="#485059"
                     className="tick-label"
                   >
                     {tick}
@@ -548,7 +557,7 @@ export function RegionExplorer({
                 y={svgH - pad.bottom + 4}
                 textAnchor="end"
                 fontSize={10}
-                fill="#565E67"
+                fill="#485059"
                 className="tick-label"
               >
                 0
@@ -578,40 +587,57 @@ export function RegionExplorer({
               <path d={regionPath} fill="none" stroke="#111315" strokeWidth={2.6} />
 
               {/* Interactive year points: solid = survey year, hollow = estimated year */}
-              {validBurden.map((pt) => {
+              {validBurden.map((pt, ptIdx) => {
                 const yr = pt.year as BurdenYear;
                 const est = isEstimatedYear('housingBurden', yr);
                 const isActive = yr === inspectYear;
                 const cx = xScale(yr);
                 const cy = yScale(pt.value);
+                const handleYearKeyDown = (e: KeyboardEvent<SVGGElement>): void => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectYear(yr);
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setHoveredYear(null);
+                    (e.currentTarget as SVGGElement).blur();
+                  } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                    const nextPt = validBurden[ptIdx + (e.key === 'ArrowRight' ? 1 : -1)];
+                    if (nextPt) {
+                      e.preventDefault();
+                      const nextYr = nextPt.year as BurdenYear;
+                      setHoveredYear(nextYr);
+                      yearDotRefs.current[nextYr]?.focus();
+                    }
+                  }
+                };
                 return (
                   <g
                     key={yr}
+                    ref={(el) => {
+                      yearDotRefs.current[yr] = el;
+                    }}
                     className="dot-btn-group"
                     role="button"
                     tabIndex={0}
-                    aria-label={`${region.name}, ${formatYearWithEst('housingBurden', yr)}: housing burden ${formatMetricValue('housingBurden', pt.value)}, regional average ${formatMetricValue('housingBurden', pt.simpleMean)}`}
+                    aria-pressed={yr === year}
+                    aria-label={`${region.name}, ${formatYearWithEst('housingBurden', yr)}: housing burden ${formatMetricValue('housingBurden', pt.value)}, regional average ${formatMetricValue('housingBurden', pt.simpleMean)}. Use left or right arrow keys to move years, Enter to select.`}
                     onClick={() => onSelectYear(yr)}
                     onMouseEnter={() => setHoveredYear(yr)}
                     onMouseLeave={() => setHoveredYear(null)}
                     onFocus={() => setHoveredYear(yr)}
                     onBlur={() => setHoveredYear(null)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onSelectYear(yr);
-                      }
-                    }}
+                    onKeyDown={handleYearKeyDown}
                   >
-                    <circle cx={cx} cy={cy} r={12} fill="transparent" />
+                    <circle cx={cx} cy={cy} r={15} fill="transparent" />
                     <circle
                       className="dot-focus-ring"
                       cx={cx}
                       cy={cy}
-                      r={8}
+                      r={9}
                       fill="none"
                       stroke="transparent"
-                      strokeWidth={2.2}
+                      strokeWidth={2.5}
                     />
                     <circle
                       cx={cx}
@@ -660,7 +686,7 @@ export function RegionExplorer({
                   textAnchor="middle"
                   fontSize={11}
                   fontWeight={FIES_BENCHMARK_YEARS.has(yr) ? 700 : 400}
-                  fill={FIES_BENCHMARK_YEARS.has(yr) ? '#111315' : '#565E67'}
+                  fill={FIES_BENCHMARK_YEARS.has(yr) ? '#111315' : '#485059'}
                   className="tick-label"
                 >
                   {yr}
@@ -671,7 +697,7 @@ export function RegionExplorer({
                 y={svgH - 6}
                 textAnchor="middle"
                 fontSize={10.5}
-                fill="#565E67"
+                fill="#485059"
               >
                 Year (solid dots = FIES survey years: 2009, 2012, 2015, 2018, 2021 · hollow dots = estimated)
               </text>

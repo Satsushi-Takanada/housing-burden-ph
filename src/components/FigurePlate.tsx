@@ -12,6 +12,7 @@ export interface FigurePlateProps {
   toolbar?: ReactNode;
   tableView: ReactNode;
   highlighted?: boolean;
+  headingLevel?: 'h2' | 'h3';
   children: ReactNode;
 }
 
@@ -31,6 +32,7 @@ export function FigurePlate({
   toolbar,
   tableView,
   highlighted = false,
+  headingLevel = 'h2',
   children,
 }: FigurePlateProps): ReactNode {
   const [showTable, setShowTable] = useState(false);
@@ -79,9 +81,15 @@ export function FigurePlate({
           <div className="figure-eyebrow">
             <span className="figure-number">{figureNumber}</span>
           </div>
-          <h2 id={id ? `${id}-title` : undefined} className="figure-title">
-            {title}
-          </h2>
+          {headingLevel === 'h3' ? (
+            <h3 id={id ? `${id}-title` : undefined} className="figure-title" tabIndex={-1}>
+              {title}
+            </h3>
+          ) : (
+            <h2 id={id ? `${id}-title` : undefined} className="figure-title" tabIndex={-1}>
+              {title}
+            </h2>
+          )}
           <p className="figure-subtitle">{subtitle}</p>
         </div>
 

@@ -76,12 +76,12 @@ function buildStandaloneSvgString(
     .serializeToString(clone)
     .replace(/var\(--ink-primary\)/g, '#111315')
     .replace(/var\(--ink-secondary\)/g, '#3F464E')
-    .replace(/var\(--ink-muted\)/g, '#565E67')
+    .replace(/var\(--ink-muted\)/g, '#485059')
     .replace(/var\(--bg-paper\)/g, '#FAF8F4')
     .replace(/var\(--bg-plate\)/g, '#FFFDF9')
     .replace(/var\(--bg-band\)/g, '#F1EDE4')
     .replace(/var\(--rule-strong\)/g, '#111315')
-    .replace(/var\(--rule-medium\)/g, '#A9A193')
+    .replace(/var\(--rule-medium\)/g, '#766F63')
     .replace(/var\(--rule-hairline\)/g, '#D6CFC2')
     .replace(/var\(--accent-cobalt\)/g, '#1D4E89')
     .replace(/var\(--accent-vermilion\)/g, '#B33A1A')
@@ -146,7 +146,7 @@ function buildStandaloneSvgString(
   let footY = footerTopY + 18;
   for (const line of sourceLines) {
     parts.push(
-      `<text x="${padX}" y="${footY}" font-size="11" font-style="italic" fill="#565E67">${escapeXml(line)}</text>`
+      `<text x="${padX}" y="${footY}" font-size="11" font-style="italic" fill="#485059">${escapeXml(line)}</text>`
     );
     footY += 15;
   }

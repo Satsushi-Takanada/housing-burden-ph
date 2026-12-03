@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { scaleLinear } from 'd3-scale';
 import { thesisConfig } from '../content/thesisConfig';
 import { getRegionMeta } from '../lib/dataset';
@@ -80,6 +80,7 @@ export function HeroGapLedger({
   onSelectRegion,
 }: HeroGapLedgerProps): ReactNode {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const dotRefs = useRef<Partial<Record<RegionId, SVGGElement | null>>>({});
   const [hoveredId, setHoveredId] = useState<RegionId | null>(null);
 
   const { rows, aggregate } = useMemo(
@@ -292,7 +293,12 @@ export function HeroGapLedger({
     : `NCR has the highest housing burden in ${year} at ${formatMetricValue('housingBurden', ncrValue)}, or ${spreadRatio.toFixed(2)} times ${lowestRegion.shortName}'s level`;
 
   const tableView = (
-    <div className="table-scroll">
+    <div
+      className="table-scroll"
+      tabIndex={0}
+      role="region"
+      aria-label={`Figure 1 data table: ${year} regional housing burden`}
+    >
       <table className="broadsheet-table">
         <caption>
           Figure 1 data: Housing burden across Philippine regions in {year} (
@@ -326,7 +332,7 @@ export function HeroGapLedger({
             >
               <td className="mono">{row.excludedByToggle ? 'Excl.' : `#${row.rank}`}</td>
               <td className="mono">{row.region.code}</td>
-              <td>
+              <th scope="row">
                 <button
                   type="button"
                   onClick={() => onSelectRegion(row.region.id)}
@@ -335,11 +341,14 @@ export function HeroGapLedger({
                     cursor: 'pointer',
                     textDecoration: 'underline',
                     textUnderlineOffset: '2px',
+                    minHeight: '28px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
                   }}
                 >
                   {row.region.name}
                 </button>
-              </td>
+              </th>
               <td>{row.region.islandGroup}</td>
               <td className="num">{formatMetricValue('housingBurden', row.value)}</td>
               <td className="num">
@@ -358,6 +367,47 @@ export function HeroGapLedger({
       </p>
     </div>
   );
+
+  const handleDotKeyDown =
+    (dot: PositionedDot) =>
+    (e: KeyboardEvent<SVGGElement>): void => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onSelectRegion(dot.regionId);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setHoveredId(null);
+        (e.currentTarget as SVGGElement).blur();
+        return;
+      }
+      const laneOrder: IslandGroup[] = ['Luzon', 'Visayas', 'Mindanao'];
+      const sameLane = positionedDots.filter((d) => d.islandGroup === dot.islandGroup);
+      const laneIdx = sameLane.findIndex((d) => d.regionId === dot.regionId);
+
+      let targetDot: PositionedDot | undefined;
+      if (e.key === 'ArrowRight') {
+        targetDot = sameLane[laneIdx + 1];
+      } else if (e.key === 'ArrowLeft') {
+        targetDot = sameLane[laneIdx - 1];
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const curGroupIdx = laneOrder.indexOf(dot.islandGroup);
+        const nextGroup = laneOrder[curGroupIdx + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (nextGroup) {
+          const nextLaneDots = positionedDots.filter((d) => d.islandGroup === nextGroup);
+          targetDot = nextLaneDots.reduce<PositionedDot | undefined>((best, cand) => {
+            if (!best) return cand;
+            return Math.abs(cand.cx - dot.cx) < Math.abs(best.cx - dot.cx) ? cand : best;
+          }, undefined);
+        }
+      }
+      if (targetDot) {
+        e.preventDefault();
+        setHoveredId(targetDot.regionId);
+        dotRefs.current[targetDot.regionId]?.focus();
+      }
+    };
 
   return (
     <section id="overview" className="hero-section" aria-labelledby="hero-thesis-title">
@@ -571,7 +621,7 @@ export function HeroGapLedger({
                         y={axisY + 19}
                         textAnchor="middle"
                         fontSize={11}
-                        fill="#565E67"
+                        fill="#485059"
                         className="tick-label"
                       >
                         {tick}
@@ -608,7 +658,7 @@ export function HeroGapLedger({
                   y={axisY + 19}
                   textAnchor="start"
                   fontSize={10.5}
-                  fill="#565E67"
+                  fill="#485059"
                   className="tick-label"
                 >
                   0
@@ -618,7 +668,7 @@ export function HeroGapLedger({
                   y={axisY + 19}
                   textAnchor="middle"
                   fontSize={10.5}
-                  fill="#565E67"
+                  fill="#485059"
                   className="tick-label"
                 >
                   //
@@ -673,25 +723,23 @@ export function HeroGapLedger({
                   return (
                     <g
                       key={dot.regionId}
+                      ref={(el) => {
+                        dotRefs.current[dot.regionId] = el;
+                      }}
                       className="dot-btn-group"
                       role="button"
                       tabIndex={0}
                       aria-pressed={isSelected}
-                      aria-label={`${dot.name}, ${dot.islandGroup}: housing burden ${formatMetricValue('housingBurden', dot.value)} in ${year}, rank ${dot.rank} of ${aggregate.n}. Press Enter to select.`}
+                      aria-label={`${dot.name}, ${dot.islandGroup}: housing burden ${formatMetricValue('housingBurden', dot.value)} in ${year}, rank ${dot.rank} of ${aggregate.n}. Use arrow keys to move between dots, Enter to select, Escape to clear.`}
                       style={{ cursor: 'pointer' }}
                       onClick={() => onSelectRegion(dot.regionId)}
                       onMouseEnter={() => setHoveredId(dot.regionId)}
                       onMouseLeave={() => setHoveredId(null)}
                       onFocus={() => setHoveredId(dot.regionId)}
                       onBlur={() => setHoveredId(null)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          onSelectRegion(dot.regionId);
-                        }
-                      }}
+                      onKeyDown={handleDotKeyDown(dot)}
                     >
-                      <circle cx={dot.cx} cy={dot.cy} r={14} fill="transparent" />
+                      <circle cx={dot.cx} cy={dot.cy} r={16} fill="transparent" />
 
                       <circle
                         className="dot-focus-ring"
@@ -750,7 +798,7 @@ export function HeroGapLedger({
                           y1={lbl.dotY + (lbl.labelY < lbl.dotY ? -7 : 7)}
                           x2={lbl.labelX}
                           y2={leaderEndY}
-                          stroke="#565E67"
+                          stroke="#485059"
                           strokeWidth={1}
                         />
                       )}
