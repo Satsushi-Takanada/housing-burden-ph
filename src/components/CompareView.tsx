@@ -23,6 +23,7 @@ interface CompareViewProps {
   compareRegions: RegionId[];
   metric: MetricKey;
   excludeNcr: boolean;
+  highlighted?: boolean;
   onChangeCompareRegions: (regions: RegionId[]) => void;
   onChangeMetric: (metric: MetricKey) => void;
 }
@@ -116,6 +117,7 @@ export function CompareView({
   compareRegions,
   metric,
   excludeNcr,
+  highlighted = false,
   onChangeCompareRegions,
   onChangeMetric,
 }: CompareViewProps): ReactNode {
@@ -259,6 +261,34 @@ export function CompareView({
     return placed;
   }, [regionSeriesList, meanSeries, effectiveIndexed, metric, yScale]);
 
+  const compareFindingTitle = useMemo(() => {
+    const validEnd = regionSeriesList
+      .filter((s) => !s.isExcludedIlocos)
+      .map((s) => {
+        const last = s.points[s.points.length - 1];
+        return {
+          region: s.region,
+          val: last?.plotVal ?? null,
+          raw: last?.raw ?? null,
+        };
+      })
+      .filter((x): x is { region: ReturnType<typeof getRegionMeta>; val: number; raw: number } => x.val !== null && x.raw !== null)
+      .sort((a, b) => b.val - a.val);
+
+    if (validEnd.length === 0) {
+      return `Select 1 to 4 regions to compare ${varDoc.shortLabel.toLowerCase()} (${startYear}–${endYear})`;
+    }
+    const leader = validEnd[0]!;
+    if (effectiveIndexed) {
+      return `${leader.region.shortName} shows the largest ${varDoc.shortLabel.toLowerCase()} gain since ${startYear} (${leader.val.toFixed(1)} vs. 100)`;
+    }
+    const leaderStr = formatMetricValue(metric, leader.raw);
+    if (validEnd.length === 1) {
+      return `${leader.region.shortName} reaches ${leaderStr} in ${varDoc.shortLabel.toLowerCase()}, ${endYear}`;
+    }
+    const trailer = validEnd[validEnd.length - 1]!;
+    return `${leader.region.shortName} leads selected regions in ${varDoc.shortLabel.toLowerCase()} at ${leaderStr} vs. ${trailer.region.shortName} at ${formatMetricValue(metric, trailer.raw)}, ${endYear}`;
+  }, [regionSeriesList, varDoc.shortLabel, startYear, endYear, effectiveIndexed, metric]);
   const tableView = (
     <div className="table-scroll">
       <table className="broadsheet-table">
@@ -323,7 +353,7 @@ export function CompareView({
         <div className="section-header-row">
           <div>
             <div className="section-kicker">Side-by-Side Comparison</div>
-            <h2 id="compare-heading" className="section-title">
+            <h2 id="compare-heading" className="section-title" tabIndex={-1}>
               Compare 2 to 4 Regions Across Indicators &amp; Years
             </h2>
             <p className="section-lead">
@@ -336,9 +366,7 @@ export function CompareView({
         <FigurePlate
           id="figure-4"
           figureNumber="Figure 4"
-          title={`${varDoc.label} Comparison (${startYear}–${endYear})${
-            effectiveIndexed ? ` — Growth Since ${startYear} (= 100)` : ''
-          }`}
+          title={compareFindingTitle}
           subtitle={
             regionSeriesList.length > 0
               ? `Comparing ${regionSeriesList
@@ -346,9 +374,10 @@ export function CompareView({
                   .join(', ')} alongside the regional average (${varDoc.unitDisplay}).`
               : `Select 1 to 4 regions below to compare ${varDoc.label.toLowerCase()} alongside the regional average.`
           }
-          sourceLine="Source: Thesis workbook (All Data for Housing Burden.xlsx). Dotted gray line shows the simple average across regions."
+          sourceLine="Source: PSA series compiled in All Data for Housing Burden.xlsx. Dotted gray line shows the simple average across regions."
           filenameBase={`figure-4-compare-${metric}-${compareRegions.join('-')}${effectiveIndexed ? '-idx' : ''}`}
           svgRef={svgRef}
+          highlighted={highlighted}
           toolbar={
             <div className="cartogram-toolbar">
               {/* Row 1: Indicator selector + Actual/Growth switch */}

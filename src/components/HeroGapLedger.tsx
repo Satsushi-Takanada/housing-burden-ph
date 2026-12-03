@@ -18,6 +18,7 @@ interface HeroGapLedgerProps {
   year: BurdenYear;
   selectedRegionId: RegionId;
   excludeNcr: boolean;
+  highlighted?: boolean;
   onSelectYear: (year: BurdenYear) => void;
   onSelectRegion: (regionId: RegionId) => void;
 }
@@ -74,6 +75,7 @@ export function HeroGapLedger({
   year,
   selectedRegionId,
   excludeNcr,
+  highlighted = false,
   onSelectYear,
   onSelectRegion,
 }: HeroGapLedgerProps): ReactNode {
@@ -360,7 +362,7 @@ export function HeroGapLedger({
   return (
     <section id="overview" className="hero-section" aria-labelledby="hero-thesis-title">
       <div className="container">
-        <h1 id="hero-thesis-title" className="hero-headline">
+        <h1 id="hero-thesis-title" className="hero-headline" tabIndex={-1}>
           {thesisConfig.meta.thesisTitle}
         </h1>
         <p className="hero-standfirst">
@@ -370,6 +372,44 @@ export function HeroGapLedger({
           <span className="mono">108.60</span> in 2022–2023, with sharp regional differences—from
           Caraga (<span className="mono">+57.1%</span>) to CAR (<span className="mono">−24.1%</span>).
         </p>
+
+        {/* How to read this block */}
+        <aside className="how-to-read" aria-label="How to read this site">
+          <div className="how-to-read-title">How to read this</div>
+          <dl className="how-to-read-grid">
+            <div>
+              <dt>What the index measures</dt>
+              <dd>
+                Regional housing burden across all 17 Philippine regions (2009–2023). Higher values
+                indicate heavier housing burden.
+              </dd>
+            </div>
+            <div>
+              <dt>What 100 means</dt>
+              <dd>
+                Values near 100 sit close to the typical regional level (the 17-region simple
+                average was <span className="num">98.45</span> in 2009 and{' '}
+                <span className="num">108.60</span> in 2023).
+              </dd>
+            </div>
+            <div>
+              <dt>Survey vs. estimated years</dt>
+              <dd>
+                Solid markers show FIES survey years (<span className="num">2009, 2012, 2015, 2018, 2021</span>).
+                Hollow markers and <code>est.</code> labels mark inter-survey estimates and{' '}
+                <span className="num">2022–2023</span> (identical across all 17 regions).
+              </dd>
+            </div>
+            <div>
+              <dt>What the NCR filter does</dt>
+              <dd>
+                Switches between <strong>All 17 regions</strong> and{' '}
+                <strong>Without NCR (16)</strong> so Metro Manila does not dominate scales,
+                averages, or correlations.
+              </dd>
+            </div>
+          </dl>
+        </aside>
 
         {/* National Gap Ledger Summary Strip */}
         <div className="hero-ledger-strip" role="region" aria-label={`Key ${year} housing burden statistics`}>
@@ -421,15 +461,20 @@ export function HeroGapLedger({
         <FigurePlate
           id="figure-1"
           figureNumber="Figure 1"
-          title={`Housing Burden Across Luzon, Visayas, and Mindanao (${year})`}
+          title={
+            excludeNcr
+              ? `${highestRegion.shortName}'s burden is ${spreadRatio.toFixed(2)} times ${lowestRegion.shortName}'s level without NCR, ${year}`
+              : `NCR's burden is ${spreadRatio.toFixed(2)} times ${lowestRegion.shortName}'s level, ${year}`
+          }
           subtitle={
             excludeNcr
               ? `16 regions without NCR (NCR = ${formatMetricValue('housingBurden', ncrValue)} hidden so other regions are easier to compare). Click any dot to view that region below.`
               : 'All 17 Philippine regions grouped by island compared against the regional average. Click any dot to view that region below.'
           }
-          sourceLine="Source: Thesis workbook (All Data for Housing Burden.xlsx). Solid markers = FIES survey years (2009, 2012, 2015, 2018, 2021); hollow markers = estimated/carried-forward years (2022–2023 are identical across all 17 regions)."
+          sourceLine="Source: PSA FIES series compiled in All Data for Housing Burden.xlsx. Solid markers = FIES survey years (2009, 2012, 2015, 2018, 2021); hollow markers = estimated/carried-forward years (2022–2023 are identical across all 17 regions)."
           filenameBase={`figure-1-housing-burden-distribution-${year}${excludeNcr ? '-excl-ncr' : ''}`}
           svgRef={svgRef}
+          highlighted={highlighted}
           toolbar={
             <div className="milestone-bar">
               <div className="control-group">

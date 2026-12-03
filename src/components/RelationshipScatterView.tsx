@@ -14,6 +14,7 @@ import {
   getScatterDataset,
   isEstimatedYear,
 } from '../lib/dataSelectors';
+import type { ScatterScale, ScatterScope } from '../lib/router';
 import type { IslandGroup, MetricKey, PanelYear, RegionId } from '../types/data';
 import { FigurePlate } from './FigurePlate';
 
@@ -21,10 +22,15 @@ type CovariateKey = Exclude<MetricKey, 'housingBurden'>;
 
 interface RelationshipScatterViewProps {
   covariate: CovariateKey;
+  scale: ScatterScale;
+  scope: ScatterScope;
   selectedRegionId: RegionId;
   activeGlobalYear: number;
   excludeNcr: boolean;
+  highlighted?: boolean;
   onChangeCovariate: (cov: CovariateKey) => void;
+  onChangeScale: (scale: ScatterScale) => void;
+  onChangeScope: (scope: ScatterScope) => void;
   onSelectRegion: (regionId: RegionId) => void;
 }
 
@@ -159,16 +165,20 @@ function ScatterGlyph({
 
 export function RelationshipScatterView({
   covariate,
+  scale,
+  scope,
   selectedRegionId,
   activeGlobalYear,
   excludeNcr,
+  highlighted = false,
   onChangeCovariate,
+  onChangeScale,
+  onChangeScope,
   onSelectRegion,
 }: RelationshipScatterViewProps): ReactNode {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [scope, setScope] = useState<'pooled' | PanelYear>('pooled');
-  const [logX, setLogX] = useState(false);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const logX = scale === 'log';
 
   const varDoc = thesisConfig.variables[covariate];
 
@@ -185,6 +195,18 @@ export function RelationshipScatterView({
   const activeN = excludeNcr ? scatter.activeCorr.nExclNcr : scatter.activeCorr.nAllValid;
   const pooledR = excludeNcr ? scatter.pooledCorr.rExclNcr : scatter.pooledCorr.rAllValid;
   const ncrEffectOnR = scatter.activeCorr.rAllValid - scatter.activeCorr.rExclNcr;
+
+  const strengthLabel = useMemo(() => {
+    const absR = Math.abs(activeR);
+    if (absR < 0.2) return 'almost no linear';
+    const dir = activeR >= 0 ? 'positive' : 'negative';
+    if (absR >= 0.7) return `a strong ${dir}`;
+    if (absR >= 0.4) return `a moderate ${dir}`;
+    return `a weak ${dir}`;
+  }, [activeR]);
+
+  const scatterFindingTitle = `${varDoc.label} shows ${strengthLabel} correlation with housing burden (r = ${formatCorrelationR(activeR)}, ${scope === 'pooled' ? '2013–2023' : scope}${excludeNcr ? ', without NCR' : ''})`;
+  const activeFilterBadge = excludeNcr ? 'Without NCR' : 'All 17 regions';
 
   // Unified two-panel SVG: Top = Scatter Plot, Bottom = Year-by-Year Correlation Strip (2013–2023)
   const svgW = 780;
@@ -390,7 +412,7 @@ export function RelationshipScatterView({
         <div className="section-header-row">
           <div>
             <div className="section-kicker">Economic Relationships</div>
-            <h2 id="relationships-heading" className="section-title">
+            <h2 id="relationships-heading" className="section-title" tabIndex={-1}>
               How Housing Burden Relates to Regional Economy, Inflation, and Population
             </h2>
             <p className="section-lead">
@@ -404,15 +426,14 @@ export function RelationshipScatterView({
         <FigurePlate
           id="figure-5"
           figureNumber="Figure 5"
-          title={`Housing Burden vs. ${varDoc.label} (${
-            scope === 'pooled' ? '2013–2023' : scope
-          })`}
+          title={scatterFindingTitle}
           subtitle={`Each point represents one region-year (${
             effectiveLogX ? 'log scale' : 'regular scale'
           }). Correlation (r) is computed on raw (untransformed) values and does not change when toggling Regular vs. Log Scale. Click any year bar below to isolate that year.`}
-          sourceLine="Source: Thesis workbook (All Data for Housing Burden.xlsx)."
+          sourceLine="Source: PSA FIES, Regional Accounts, CPI, and Census series compiled in All Data for Housing Burden.xlsx."
           filenameBase={`figure-5-scatter-${covariate}-${scope}${excludeNcr ? '-excl-ncr' : ''}`}
           svgRef={svgRef}
+          highlighted={highlighted}
           toolbar={
             <div className="cartogram-toolbar">
               <div className="cartogram-toolbar-row">
@@ -446,7 +467,7 @@ export function RelationshipScatterView({
                     className="year-select"
                     value={String(scope)}
                     onChange={(e) =>
-                      setScope(
+                      onChangeScope(
                         e.target.value === 'pooled'
                           ? 'pooled'
                           : (Number(e.target.value) as PanelYear)
@@ -464,7 +485,7 @@ export function RelationshipScatterView({
                     <button
                       type="button"
                       className="btn btn-sm btn-subtle"
-                      onClick={() => setScope(activeGlobalYear as PanelYear)}
+                      onClick={() => onChangeScope(activeGlobalYear as PanelYear)}
                     >
                       Match Year ({activeGlobalYear})
                     </button>
@@ -480,7 +501,7 @@ export function RelationshipScatterView({
                       type="button"
                       className="segmented-btn"
                       aria-pressed={!effectiveLogX}
-                      onClick={() => setLogX(false)}
+                      onClick={() => onChangeScale('linear')}
                     >
                       Regular
                     </button>
@@ -494,7 +515,7 @@ export function RelationshipScatterView({
                           ? 'Switch horizontal axis to logarithmic scale'
                           : 'Log scale is unavailable when values include zero or negative numbers'
                       }
-                      onClick={() => setLogX(true)}
+                      onClick={() => onChangeScale('log')}
                     >
                       Log Scale
                     </button>
@@ -556,35 +577,42 @@ export function RelationshipScatterView({
             </div>
           </div>
 
-          {/* Shape + color legend */}
+          {/* Shape + color legend + Active NCR filter badge beside scatter plot */}
           <div
             style={{
               display: 'flex',
               flexWrap: 'wrap',
-              gap: '0.75rem 1.25rem',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '0.5rem 1.25rem',
               marginBottom: '0.5rem',
               fontSize: '0.78rem',
               color: 'var(--ink-secondary)',
             }}
           >
-            {!excludeNcr && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1.1rem' }}>
+              {!excludeNcr && (
+                <span>
+                  <strong style={{ color: '#B33A1A' }}>◆</strong> NCR (diamond)
+                </span>
+              )}
               <span>
-                <strong style={{ color: '#B33A1A' }}>◆</strong> NCR (diamond)
+                <strong style={{ color: GROUP_STYLE.Luzon.color }}>●</strong> {GROUP_STYLE.Luzon.label}
               </span>
-            )}
-            <span>
-              <strong style={{ color: GROUP_STYLE.Luzon.color }}>●</strong> {GROUP_STYLE.Luzon.label}
-            </span>
-            <span>
-              <strong style={{ color: GROUP_STYLE.Visayas.color }}>■</strong>{' '}
-              {GROUP_STYLE.Visayas.label}
-            </span>
-            <span>
-              <strong style={{ color: GROUP_STYLE.Mindanao.color }}>▲</strong>{' '}
-              {GROUP_STYLE.Mindanao.label}
-            </span>
-            <span>
-              <strong>●</strong> Solid = Survey year · <strong>○</strong> Hollow = Estimated year
+              <span>
+                <strong style={{ color: GROUP_STYLE.Visayas.color }}>■</strong>{' '}
+                {GROUP_STYLE.Visayas.label}
+              </span>
+              <span>
+                <strong style={{ color: GROUP_STYLE.Mindanao.color }}>▲</strong>{' '}
+                {GROUP_STYLE.Mindanao.label}
+              </span>
+              <span>
+                <strong>●</strong> Solid = Survey year · <strong>○</strong> Hollow = Estimated year
+              </span>
+            </div>
+            <span className="chart-filter-badge" aria-label={`Active NCR filter: ${activeFilterBadge}`}>
+              Filter: <strong>{activeFilterBadge}</strong>
             </span>
           </div>
 
@@ -893,9 +921,19 @@ export function RelationshipScatterView({
                 stroke="#D6CFC2"
                 strokeWidth={1}
               />
-              {/* Title + Clear Legend + Non-overlapping Overall r readout */}
+              {/* Title + Active Filter Tag + Clear Legend + Non-overlapping Overall r readout */}
               <text x={padL} y={stripHeaderY} fontSize={11.5} fontWeight={700} fill="#111315">
                 Year-by-Year Correlation (r), 2013–2023
+              </text>
+              <text
+                x={svgW - 24}
+                y={stripHeaderY}
+                textAnchor="end"
+                fontSize={10.5}
+                fontWeight={600}
+                fill={excludeNcr ? '#B33A1A' : '#1D4E89'}
+              >
+                Active filter: {activeFilterBadge}
               </text>
 
               {/* Inline SVG Legend right-aligned above chart (zero overlap with 2023 bar!) */}
@@ -999,11 +1037,11 @@ export function RelationshipScatterView({
                     tabIndex={0}
                     aria-pressed={isSelectedYr}
                     aria-label={`${item.year} correlation for ${varDoc.shortLabel}: all regions r = ${formatCorrelationR(item.rAllValid)}, without NCR r = ${formatCorrelationR(item.rExclNcr)}. Press Enter to isolate ${item.year}.`}
-                    onClick={() => setScope(isSelectedYr ? 'pooled' : item.year)}
+                    onClick={() => onChangeScope(isSelectedYr ? 'pooled' : item.year)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        setScope(isSelectedYr ? 'pooled' : item.year);
+                        onChangeScope(isSelectedYr ? 'pooled' : item.year);
                       }
                     }}
                   >

@@ -23,6 +23,7 @@ interface RegionExplorerProps {
   regionId: RegionId;
   year: BurdenYear;
   excludeNcr: boolean;
+  highlighted?: boolean;
   onSelectRegion: (regionId: RegionId) => void;
   onSelectYear: (year: BurdenYear) => void;
 }
@@ -292,6 +293,7 @@ export function RegionExplorer({
   regionId,
   year,
   excludeNcr,
+  highlighted = false,
   onSelectRegion,
   onSelectYear,
 }: RegionExplorerProps): ReactNode {
@@ -341,8 +343,17 @@ export function RegionExplorer({
     yTicks.push(v);
   }
 
+  const firstPt = validBurden[0];
   const lastPt = validBurden[validBurden.length - 1];
   const lastMean = burdenSeries[burdenSeries.length - 1];
+  const pctChange09To23 =
+    firstPt && lastPt && firstPt.value > 0
+      ? ((lastPt.value - firstPt.value) / firstPt.value) * 100
+      : 0;
+  const explorerFindingTitle =
+    firstPt && lastPt
+      ? `${region.shortName}'s housing burden ${pctChange09To23 >= 0 ? 'rose' : 'fell'} ${Math.abs(pctChange09To23).toFixed(1)}% from 2009 to 2023 (${formatMetricValue('housingBurden', firstPt.value)} to ${formatMetricValue('housingBurden', lastPt.value)})`
+      : `${formatRegionLabel(region, 'full')} housing burden and indicators (2009–2023)`;
 
   // Resolve right-edge label vertical collision between region and mean
   const regEndY = lastPt ? yScale(lastPt.value) : pad.top;
@@ -433,7 +444,7 @@ export function RegionExplorer({
         <div className="section-header-row">
           <div>
             <div className="section-kicker">Region Details</div>
-            <h2 id="explorer-heading" className="section-title">
+            <h2 id="explorer-heading" className="section-title" tabIndex={-1}>
               Region Explorer: {formatRegionLabel(region, 'full')}
             </h2>
             <p className="section-lead">
@@ -464,13 +475,14 @@ export function RegionExplorer({
         <FigurePlate
           id="figure-3"
           figureNumber="Figure 3"
-          title={`${formatRegionLabel(region, 'full')} — Housing Burden (2009–2023) & Regional Indicators (2013–2023)`}
+          title={explorerFindingTitle}
           subtitle={`Solid black line = ${region.shortName}; dashed blue line = average of ${
             excludeNcr ? '16 regions (without NCR)' : 'all 17 regions'
           }. Click any year to highlight it.`}
-          sourceLine="Source: Thesis workbook (All Data for Housing Burden.xlsx). Housing burden covers 2009–2023; economic and population indicators cover 2013–2023."
+          sourceLine="Source: PSA FIES, Regional Accounts, CPI, and Census series compiled in All Data for Housing Burden.xlsx. Housing burden covers 2009–2023; indicators cover 2013–2023."
           filenameBase={`figure-3-explorer-${region.code.toLowerCase()}${excludeNcr ? '-excl-ncr' : ''}`}
           svgRef={svgRef}
+          highlighted={highlighted}
           tableView={tableView}
         >
           {/* Primary Chart: Housing Burden 2009–2023 */}

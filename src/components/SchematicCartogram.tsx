@@ -29,11 +29,13 @@ interface SchematicCartogramProps {
   deltaFrom: BurdenYear;
   deltaTo: BurdenYear;
   deltaUnit: DeltaUnit;
-  onSelectYear: (year: BurdenYear) => void;
+  highlighted?: boolean;
+  onSelectYear: (year: BurdenYear, replace?: boolean) => void;
   onSelectRegion: (regionId: RegionId) => void;
   onChangeMode: (mode: CartogramMode) => void;
   onChangeDeltaSpan: (fromYear: BurdenYear, toYear: BurdenYear) => void;
   onChangeDeltaUnit: (unit: DeltaUnit) => void;
+  onOpenInExplorer: (regionId: RegionId) => void;
 }
 
 const DELTA_PRESETS: Array<{ from: BurdenYear; to: BurdenYear; label: string }> = [
@@ -130,11 +132,13 @@ export function SchematicCartogram({
   deltaFrom,
   deltaTo,
   deltaUnit,
+  highlighted = false,
   onSelectYear,
   onSelectRegion,
   onChangeMode,
   onChangeDeltaSpan,
   onChangeDeltaUnit,
+  onOpenInExplorer,
 }: SchematicCartogramProps): ReactNode {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const tileRefs = useRef<Partial<Record<RegionId, SVGGElement | null>>>({});
@@ -161,7 +165,7 @@ export function SchematicCartogram({
       const idx = burdenYears.indexOf(year);
       const nextYear = burdenYears[(idx + 1) % burdenYears.length];
       if (nextYear !== undefined) {
-        onSelectYear(nextYear);
+        onSelectYear(nextYear, true);
       }
     }, intervalMs);
 
@@ -294,10 +298,20 @@ export function SchematicCartogram({
     }
   };
 
+  const topLevelRegion = getRegionMeta(levelData.aggregate.max.regionId);
+  const lowLevelRegion = getRegionMeta(levelData.aggregate.min.regionId);
+  const activeDeltaRows = deltaData.rows.filter((r) => !r.excludedByToggle);
+  const topGrower = activeDeltaRows[0];
+  const topDropper = activeDeltaRows[activeDeltaRows.length - 1];
+
   const figureTitle =
     mode === 'level'
-      ? `Regional Map — Housing Burden (${year})`
-      : `Regional Map — Change in Housing Burden (${deltaFrom} → ${deltaTo})`;
+      ? `${topLevelRegion.shortName} leads at ${formatMetricValue('housingBurden', levelData.aggregate.max.value)} while ${lowLevelRegion.shortName} is lowest at ${formatMetricValue('housingBurden', levelData.aggregate.min.value)}, ${year}${excludeNcr ? ' (without NCR)' : ''}`
+      : deltaFrom === deltaTo
+        ? `No change in housing burden (${deltaFrom} to ${deltaTo})`
+        : topGrower && topDropper
+          ? `${topGrower.region.shortName} shifted ${formatSignedDeltaPct(topGrower.deltaPct)} while ${topDropper.region.shortName} shifted ${formatSignedDeltaPct(topDropper.deltaPct)}, ${deltaFrom} to ${deltaTo}`
+          : `Change in housing burden across regions, ${deltaFrom} to ${deltaTo}`;
 
   const figureSubtitle =
     mode === 'level'
@@ -429,13 +443,14 @@ export function SchematicCartogram({
           figureNumber="Figure 2"
           title={figureTitle}
           subtitle={figureSubtitle}
-          sourceLine="Source: Thesis workbook (All Data for Housing Burden.xlsx). Tile map arranges the 17 Philippine regions north to south. FIES survey years: 2009, 2012, 2015, 2018, 2021; other years are estimated (2022–2023 identical across all regions)."
+          sourceLine="Source: PSA FIES series compiled in All Data for Housing Burden.xlsx. Tile map arranges the 17 Philippine regions north to south. FIES survey years: 2009, 2012, 2015, 2018, 2021; other years are estimated (2022–2023 identical across all regions)."
           filenameBase={
             mode === 'level'
               ? `figure-2-cartogram-level-${year}${excludeNcr ? '-excl-ncr' : ''}`
               : `figure-2-cartogram-delta-${deltaFrom}-${deltaTo}-${deltaUnit}${excludeNcr ? '-excl-ncr' : ''}`
           }
           svgRef={svgRef}
+          highlighted={highlighted}
           toolbar={
             <div className="cartogram-toolbar">
               {/* Row 1: Mode switcher + contextual sub-controls */}
@@ -553,7 +568,7 @@ export function SchematicCartogram({
                       aria-valuetext={String(year)}
                       onChange={(e) => {
                         setIsPlaying(false);
-                        onSelectYear(Number(e.target.value) as BurdenYear);
+                        onSelectYear(Number(e.target.value) as BurdenYear, true);
                       }}
                     />
                     <div className="slider-ticks-proportional" aria-hidden="true">
@@ -1129,28 +1144,39 @@ export function SchematicCartogram({
                 </svg>
               </div>
 
-              {/* Quick select dropdown for fast jump on mobile */}
-              <div>
-                <label
-                  htmlFor="inspector-region-select"
-                  className="control-label"
-                  style={{ display: 'block', marginBottom: '0.3rem' }}
-                >
-                  Jump to Region
-                </label>
-                <select
-                  id="inspector-region-select"
-                  className="year-select"
+              {/* Quick select dropdown & Open in Explorer button */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                <div>
+                  <label
+                    htmlFor="inspector-region-select"
+                    className="control-label"
+                    style={{ display: 'block', marginBottom: '0.3rem' }}
+                  >
+                    Jump to Region
+                  </label>
+                  <select
+                    id="inspector-region-select"
+                    className="year-select"
+                    style={{ width: '100%' }}
+                    value={selectedRegionId}
+                    onChange={(e) => onSelectRegion(Number(e.target.value) as RegionId)}
+                  >
+                    {housingDataset.regions.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {formatRegionLabel(r, 'full')} ({r.islandGroup})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn btn-sm no-print"
                   style={{ width: '100%' }}
-                  value={selectedRegionId}
-                  onChange={(e) => onSelectRegion(Number(e.target.value) as RegionId)}
+                  onClick={() => onOpenInExplorer(selectedRegionId)}
                 >
-                  {housingDataset.regions.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {formatRegionLabel(r, 'full')} ({r.islandGroup})
-                    </option>
-                  ))}
-                </select>
+                  Open {selectedRegion.shortName} in Explorer →
+                </button>
               </div>
             </aside>
           </div>

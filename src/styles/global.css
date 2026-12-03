@@ -1133,7 +1133,7 @@ a:hover {
   border-top: 2px solid var(--rule-strong);
   background: var(--bg-band);
   padding-block: 1.5rem;
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   color: var(--ink-secondary);
 }
 
@@ -1141,7 +1141,190 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
+  align-items: center;
   gap: 0.75rem 1.5rem;
+}
+
+/* Sticky NCR filter pill in masthead & chart filter badges */
+.sticky-filter-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.65rem;
+  min-height: 36px;
+  background: var(--bg-plate);
+  border: 1px solid var(--rule-medium);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.sticky-filter-pill:hover {
+  background: var(--bg-band);
+  border-color: var(--rule-strong);
+}
+
+.sticky-filter-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.chart-filter-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.55rem;
+  background: var(--bg-band);
+  border: 1px solid var(--rule-hairline);
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+}
+
+/* How to read this block under Hero lede */
+.how-to-read {
+  margin-bottom: var(--space-5);
+  padding: 0.9rem 1.1rem;
+  background: var(--bg-plate);
+  border: 1px solid var(--rule-hairline);
+  border-left: 3px solid var(--ink-primary);
+}
+
+.how-to-read-title {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-bottom: 0.55rem;
+}
+
+.how-to-read-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem 1.1rem;
+  margin: 0;
+}
+
+.how-to-read-grid dt {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-bottom: 0.2rem;
+}
+
+.how-to-read-grid dd {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+  line-height: 1.48;
+}
+
+/* Method and Data section */
+.method-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.method-card {
+  background: var(--bg-plate);
+  border: 1px solid var(--rule-hairline);
+  border-top: 2px solid var(--rule-strong);
+  padding: 1.15rem 1.25rem;
+}
+
+.method-card h3 {
+  font-size: 1.15rem;
+  margin-bottom: 0.8rem;
+}
+
+.method-dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.method-dl dt {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--ink-primary);
+}
+
+.method-dl dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+
+.method-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+
+.method-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.method-download-box,
+.method-cite-box {
+  background: var(--bg-plate);
+  border: 1px solid var(--rule-hairline);
+  padding: 1rem 1.2rem;
+}
+
+.method-download-box h3,
+.method-cite-box h3 {
+  font-size: 1.05rem;
+  margin-bottom: 0.4rem;
+}
+
+.method-cite-text {
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+  padding: 0.65rem 0.75rem;
+  background: var(--bg-paper);
+  border: 1px solid var(--rule-hairline);
+}
+
+/* Brief jump-highlight feedback on figures (disabled under prefers-reduced-motion) */
+@keyframes plateHighlightPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(179, 58, 26, 0.35);
+    outline: 2px solid var(--accent-vermilion);
+    outline-offset: 2px;
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(179, 58, 26, 0);
+    outline: 2px solid var(--accent-vermilion);
+    outline-offset: 2px;
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(179, 58, 26, 0);
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+}
+
+.figure-plate.is-highlighted {
+  animation: plateHighlightPulse 1.8s ease-out;
 }
 
 /* ==========================================================================
@@ -1164,9 +1347,15 @@ a:hover {
   .cartogram-layout,
   .explorer-covariates-grid,
   .findings-list,
+  .method-grid,
+  .method-actions-row,
   .formula-list,
   .download-grid {
     grid-template-columns: 1fr;
+  }
+
+  .how-to-read-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .scatter-meta-strip {
@@ -1191,7 +1380,8 @@ a:hover {
     padding-inline: 0.85rem;
   }
 
-  .hero-ledger-strip {
+  .hero-ledger-strip,
+  .how-to-read-grid {
     grid-template-columns: 1fr;
   }
 

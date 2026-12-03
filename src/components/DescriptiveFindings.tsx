@@ -10,6 +10,7 @@ import {
 import type { BurdenYear, MetricKey, RegionId } from '../types/data';
 
 interface DescriptiveFindingsProps {
+  onJumpToMapLevel: (year: BurdenYear, regionId: RegionId) => void;
   onJumpToCartogramDelta: (fromYear: BurdenYear, toYear: BurdenYear, regionId?: RegionId) => void;
   onJumpToCompare: (regions: RegionId[], metric: MetricKey) => void;
   onJumpToScatter: (covariate: Exclude<MetricKey, 'housingBurden'>) => void;
@@ -26,6 +27,7 @@ interface ComputedFinding {
 }
 
 export function DescriptiveFindings({
+  onJumpToMapLevel,
   onJumpToCartogramDelta,
   onJumpToCompare,
   onJumpToScatter,
@@ -85,8 +87,7 @@ export function DescriptiveFindings({
         body: `NCR ranked #1 in housing burden in every single year—starting at ${formatMetricValue('housingBurden', ncr09)} in 2009, reaching a high of ${formatMetricValue('housingBurden', ncr21)} in 2021, and standing at ${formatMetricValue('housingBurden', ncr23)} in 2022–2023. Even so, the gap between the highest and lowest regions narrowed from ${ratio09.toFixed(2)}× in 2009 (NCR vs. SOCCSKSARGEN at ${formatMetricValue('housingBurden', socc09)}) to ${ratio23.toFixed(2)}× in 2023 (NCR vs. BARMM at ${formatMetricValue('housingBurden', barmm23)}). Because NCR is much higher than other regions, including it raises the 2023 regional average by +${ncrMeanLift23.toFixed(2)} points (${formatMetricValue('housingBurden', agg23NoNcr.simpleMean)} to ${formatMetricValue('housingBurden', agg23.simpleMean)}).`,
         actionLabel: 'View NCR on Map',
         onAction: () => {
-          onJumpToCartogramDelta(2009, 2023, 13);
-          document.getElementById('figure-2')?.scrollIntoView({ behavior: 'smooth' });
+          onJumpToMapLevel(2023, 13);
         },
       },
       {
@@ -98,7 +99,6 @@ export function DescriptiveFindings({
         actionLabel: 'Compare NCR · Caraga · CAR',
         onAction: () => {
           onJumpToCompare([13, 16, 14], 'housingBurden');
-          document.getElementById('figure-4')?.scrollIntoView({ behavior: 'smooth' });
         },
       },
       {
@@ -110,7 +110,6 @@ export function DescriptiveFindings({
         actionLabel: 'See 2018 → 2021 Map',
         onAction: () => {
           onJumpToCartogramDelta(2018, 2021, 16);
-          document.getElementById('figure-2')?.scrollIntoView({ behavior: 'smooth' });
         },
       },
       {
@@ -122,7 +121,6 @@ export function DescriptiveFindings({
         actionLabel: 'View Real GRDP Chart',
         onAction: () => {
           onJumpToScatter('realGrdp');
-          document.getElementById('figure-5')?.scrollIntoView({ behavior: 'smooth' });
         },
       },
       {
@@ -134,7 +132,6 @@ export function DescriptiveFindings({
         actionLabel: 'View Inflation Chart',
         onAction: () => {
           onJumpToScatter('inflation');
-          document.getElementById('figure-5')?.scrollIntoView({ behavior: 'smooth' });
         },
       },
       {
@@ -146,11 +143,10 @@ export function DescriptiveFindings({
         actionLabel: 'View Population Chart',
         onAction: () => {
           onJumpToScatter('population');
-          document.getElementById('figure-5')?.scrollIntoView({ behavior: 'smooth' });
         },
       },
     ];
-  }, [onJumpToCartogramDelta, onJumpToCompare, onJumpToScatter]);
+  }, [onJumpToMapLevel, onJumpToCartogramDelta, onJumpToCompare, onJumpToScatter]);
 
   useEffect(() => {
     const prefersReduced =
@@ -194,7 +190,7 @@ export function DescriptiveFindings({
         <div className="section-header-row">
           <div>
             <div className="section-kicker">Key Takeaways</div>
-            <h2 id="findings-heading" className="section-title">
+            <h2 id="findings-heading" className="section-title" tabIndex={-1}>
               Six Key Findings from the Data
             </h2>
             <p className="section-lead">

@@ -11,6 +11,7 @@ export interface FigurePlateProps {
   svgRef: RefObject<SVGSVGElement | null>;
   toolbar?: ReactNode;
   tableView: ReactNode;
+  highlighted?: boolean;
   children: ReactNode;
 }
 
@@ -29,6 +30,7 @@ export function FigurePlate({
   svgRef,
   toolbar,
   tableView,
+  highlighted = false,
   children,
 }: FigurePlateProps): ReactNode {
   const [showTable, setShowTable] = useState(false);
@@ -67,7 +69,11 @@ export function FigurePlate({
   };
 
   return (
-    <figure id={id} className="figure-plate" aria-labelledby={id ? `${id}-title` : undefined}>
+    <figure
+      id={id}
+      className={`figure-plate${highlighted ? ' is-highlighted' : ''}`}
+      aria-labelledby={id ? `${id}-title` : undefined}
+    >
       <div className="figure-header">
         <div className="figure-title-block">
           <div className="figure-eyebrow">
