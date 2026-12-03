@@ -1,0 +1,696 @@
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { extent } from 'd3-array';
+import { scaleLinear } from 'd3-scale';
+import { line } from 'd3-shape';
+import { thesisConfig } from '../content/thesisConfig';
+import { housingDataset, getRegionMeta } from '../lib/dataset';
+import {
+  CENSUS_BENCHMARK_YEARS,
+  FIES_BENCHMARK_YEARS,
+  formatAxisTick,
+  formatExactTableValue,
+  formatMetricValue,
+  formatSignedDeltaPts,
+  getMetricValue,
+  getRegionMetricSeries,
+} from '../lib/dataSelectors';
+import type { BurdenYear, MetricKey, RegionId } from '../types/data';
+import { FigurePlate } from './FigurePlate';
+
+interface RegionExplorerProps {
+  regionId: RegionId;
+  year: BurdenYear;
+  excludeNcr: boolean;
+  onSelectRegion: (regionId: RegionId) => void;
+  onSelectYear: (year: BurdenYear) => void;
+}
+
+const COVARIATE_KEYS: Array<Exclude<MetricKey, 'housingBurden'>> = [
+  'grdpPerCapita',
+  'realGrdp',
+  'inflation',
+  'population',
+];
+
+function MiniCovariateChart({
+  metric,
+  regionId,
+  activeYear,
+  excludeNcr,
+}: {
+  metric: Exclude<MetricKey, 'housingBurden'>;
+  regionId: RegionId;
+  activeYear: BurdenYear;
+  excludeNcr: boolean;
+}): ReactNode {
+  const region = getRegionMeta(regionId);
+  const varDoc = thesisConfig.variables[metric];
+  const series = useMemo(
+    () => getRegionMetricSeries(regionId, metric, excludeNcr),
+    [regionId, metric, excludeNcr]
+  );
+
+  // Clamp panel display year to 2013..2023
+  const panelYear = activeYear < 2013 ? 2023 : activeYear;
+  const activePoint = series.find((p) => p.year === panelYear) ?? series[series.length - 1];
+
+  // Ilocos GRDP per capita is not plotted
+  if (metric === 'grdpPerCapita' && regionId === 1) {
+    return (
+      <div className="mini-chart-panel" aria-label={`${varDoc.label} — Unavailable for Ilocos Region`}>
+        <div className="mini-chart-head">
+          <h3 className="mini-chart-title">{varDoc.label}</h3>
+          <span className="mini-chart-value" style={{ color: 'var(--ink-muted)' }}>
+            Unavailable
+          </span>
+        </div>
+        <div className="mini-chart-unit">{varDoc.yearsLabel}</div>
+        <div
+          style={{
+            padding: '1.1rem 0.9rem',
+            background: '#FFFDF9',
+            border: '1px solid #E2DCD0',
+            fontSize: '0.82rem',
+            color: 'var(--ink-muted)',
+            flex: 1,
+            display: 'flex',
+            alignItems: 'center',
+          }}
+        >
+          GRDP per capita series is not available for Ilocos Region; see Real GRDP alongside.
+        </div>
+      </div>
+    );
+  }
+
+  const w = 360;
+  const h = 152;
+  const pad = { top: 14, right: 16, bottom: 26, left: 54 };
+
+  const allVals = series.flatMap((d) =>
+    d.value !== null ? [d.value, d.simpleMean] : [d.simpleMean]
+  );
+  const [rawMin, rawMax] = extent(allVals);
+  const minVal = rawMin ?? 0;
+  const maxVal = rawMax ?? 100;
+  const span = Math.max(maxVal - minVal, 1);
+
+  const isInflation = metric === 'inflation';
+  const yMin = isInflation ? Math.min(-0.5, Math.floor(minVal - 0.5)) : Math.max(0, minVal - span * 0.12);
+  const yMax = maxVal + span * 0.12;
+  const needsAxisBreak = !isInflation && yMin > 0;
+
+  const xScale = scaleLinear().domain([2013, 2023]).range([pad.left, w - pad.right]);
+  const yScale = scaleLinear()
+    .domain([yMin, yMax])
+    .range([h - pad.bottom - (needsAxisBreak ? 10 : 0), pad.top]);
+
+  const validPoints = series.filter((d): d is typeof d & { value: number } => d.value !== null);
+
+  const regPath =
+    line<{ year: number; value: number }>()
+      .x((d) => xScale(d.year))
+      .y((d) => yScale(d.value))(validPoints) ?? '';
+
+  const meanPath =
+    line<{ year: number; simpleMean: number }>()
+      .x((d) => xScale(d.year))
+      .y((d) => yScale(d.simpleMean))(series) ?? '';
+
+  const yTicks = [yMin, (yMin + yMax) / 2, yMax];
+
+  return (
+    <div className="mini-chart-panel">
+      <div className="mini-chart-head">
+        <h3 className="mini-chart-title">{varDoc.label}</h3>
+        <span className="mini-chart-value">
+          {panelYear}: {formatMetricValue(metric, activePoint?.value ?? null)}
+        </span>
+      </div>
+      <div className="mini-chart-unit">
+        {varDoc.unitDisplay} · Regional avg:{' '}
+        <span className="mono">
+          {formatMetricValue(metric, activePoint?.simpleMean ?? null)}
+        </span>
+      </div>
+
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        width="100%"
+        role="img"
+        aria-label={`${varDoc.label} for ${region.name}, 2013 to 2023, compared against the unweighted regional simple mean.`}
+        style={{ display: 'block', background: '#FFFDF9', border: '1px solid #E2DCD0' }}
+      >
+        {/* Horizontal gridlines & ticks */}
+        {yTicks.map((tick, idx) => (
+          <g key={idx}>
+            <line
+              x1={pad.left}
+              y1={yScale(tick)}
+              x2={w - pad.right}
+              y2={yScale(tick)}
+              stroke="#ECE7DC"
+              strokeWidth={1}
+            />
+            <text
+              x={pad.left - 6}
+              y={yScale(tick) + 3.5}
+              textAnchor="end"
+              fontSize={9.5}
+              fill="#565E67"
+              className="tick-label"
+            >
+              {formatAxisTick(metric, tick)}
+            </text>
+          </g>
+        ))}
+
+        {/* Explicit zero baseline on inflation (handles NCR 2015 = -0.1 cleanly) */}
+        {isInflation && (
+          <line
+            x1={pad.left}
+            y1={yScale(0)}
+            x2={w - pad.right}
+            y2={yScale(0)}
+            stroke="#111315"
+            strokeWidth={1}
+            strokeDasharray="2 2"
+          />
+        )}
+
+        {/* Non-zero y-axis break marker */}
+        {needsAxisBreak && (
+          <g aria-hidden="true">
+            <line
+              x1={pad.left}
+              y1={h - pad.bottom}
+              x2={pad.left}
+              y2={pad.top}
+              stroke="#A9A193"
+              strokeWidth={1}
+            />
+            <path
+              d={`M ${pad.left - 4} ${h - pad.bottom - 2} L ${pad.left + 4} ${h - pad.bottom - 6} M ${pad.left - 4} ${h - pad.bottom - 6} L ${pad.left + 4} ${h - pad.bottom - 10}`}
+              stroke="#111315"
+              strokeWidth={1.2}
+              fill="none"
+            />
+          </g>
+        )}
+
+        {/* Active year marker */}
+        <line
+          x1={xScale(panelYear)}
+          y1={pad.top}
+          x2={xScale(panelYear)}
+          y2={h - pad.bottom}
+          stroke="#B33A1A"
+          strokeWidth={1}
+          strokeDasharray="2 2"
+          opacity={0.7}
+        />
+
+        {/* Unweighted simple mean dashed line */}
+        <path
+          d={meanPath}
+          fill="none"
+          stroke="#1D4E89"
+          strokeWidth={1.6}
+          strokeDasharray="4 3"
+        />
+
+        {/* Selected region solid line */}
+        <path d={regPath} fill="none" stroke="#111315" strokeWidth={2.2} />
+
+        {/* Census benchmark dots on population */}
+        {metric === 'population' &&
+          validPoints
+            .filter((p) => CENSUS_BENCHMARK_YEARS.has(p.year))
+            .map((p) => (
+              <circle
+                key={p.year}
+                cx={xScale(p.year)}
+                cy={yScale(p.value)}
+                r={3}
+                fill="#FFFDF9"
+                stroke="#111315"
+                strokeWidth={1.5}
+              />
+            ))}
+
+        {/* Active year dot */}
+        {activePoint && activePoint.value !== null && (
+          <circle
+            cx={xScale(activePoint.year)}
+            cy={yScale(activePoint.value)}
+            r={4}
+            fill="#B33A1A"
+            stroke="#FFFDF9"
+            strokeWidth={1.4}
+          />
+        )}
+
+        {/* X ticks */}
+        {[2013, 2015, 2018, 2020, 2023].map((yr) => (
+          <text
+            key={yr}
+            x={xScale(yr)}
+            y={h - 7}
+            textAnchor="middle"
+            fontSize={9.5}
+            fill="#565E67"
+            className="tick-label"
+          >
+            {yr}
+          </text>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+export function RegionExplorer({
+  regionId,
+  year,
+  excludeNcr,
+  onSelectRegion,
+  onSelectYear,
+}: RegionExplorerProps): ReactNode {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [hoveredYear, setHoveredYear] = useState<BurdenYear | null>(null);
+
+  const region = getRegionMeta(regionId);
+  const burdenSeries = useMemo(
+    () => getRegionMetricSeries(regionId, 'housingBurden', excludeNcr),
+    [regionId, excludeNcr]
+  );
+
+  const inspectYear = hoveredYear ?? year;
+  const activePoint = burdenSeries.find((p) => p.year === inspectYear) ?? burdenSeries[burdenSeries.length - 1];
+
+  // Main Housing Burden SVG geometry
+  const svgW = 760;
+  const svgH = 260;
+  const pad = { top: 22, right: 86, bottom: 42, left: 58 };
+
+  const allY = burdenSeries.flatMap((d) =>
+    d.value !== null ? [d.value, d.simpleMean] : [d.simpleMean]
+  );
+  const yMinRaw = Math.min(...allY);
+  const yMaxRaw = Math.max(...allY);
+  const yMin = Math.max(50, Math.floor((yMinRaw - 8) / 10) * 10);
+  const yMax = Math.ceil((yMaxRaw + 8) / 10) * 10;
+
+  const xScale = scaleLinear().domain([2009, 2023]).range([pad.left, svgW - pad.right]);
+  const yScale = scaleLinear().domain([yMin, yMax]).range([svgH - pad.bottom - 14, pad.top]);
+
+  const validBurden = burdenSeries.filter(
+    (d): d is typeof d & { value: number } => d.value !== null
+  );
+  const regionPath =
+    line<{ year: number; value: number }>()
+      .x((d) => xScale(d.year))
+      .y((d) => yScale(d.value))(validBurden) ?? '';
+  const meanPath =
+    line<{ year: number; simpleMean: number }>()
+      .x((d) => xScale(d.year))
+      .y((d) => yScale(d.simpleMean))(burdenSeries) ?? '';
+
+  const yTicks: number[] = [];
+  const step = yMax - yMin > 80 ? 20 : 10;
+  for (let v = yMin; v <= yMax; v += step) {
+    yTicks.push(v);
+  }
+
+  const lastPt = validBurden[validBurden.length - 1];
+  const lastMean = burdenSeries[burdenSeries.length - 1];
+
+  // Resolve right-edge label vertical collision between region and mean
+  const regEndY = lastPt ? yScale(lastPt.value) : pad.top;
+  const meanEndY = lastMean ? yScale(lastMean.simpleMean) : pad.top + 20;
+  const labelsClose = Math.abs(regEndY - meanEndY) < 16;
+  const adjRegEndY = labelsClose ? (regEndY <= meanEndY ? regEndY - 7 : regEndY + 7) : regEndY;
+  const adjMeanEndY = labelsClose ? (meanEndY < regEndY ? meanEndY - 7 : meanEndY + 7) : meanEndY;
+
+  const tableView = (
+    <div className="table-scroll">
+      <table className="broadsheet-table">
+        <caption>
+          Figure 3 data for {region.name} ({region.code}): housing burden and regional indicators
+          compared with the regional average.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Year</th>
+            <th scope="col" className="num">
+              Housing Burden
+            </th>
+            <th scope="col" className="num">
+              Regional Avg ({excludeNcr ? 16 : 17})
+            </th>
+            <th scope="col" className="num">
+              GRDP per Capita
+            </th>
+            <th scope="col" className="num">
+              Real GRDP
+            </th>
+            <th scope="col" className="num">
+              Inflation (%)
+            </th>
+            <th scope="col" className="num">
+              Population
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {housingDataset.metadata.burdenYears.map((yr) => {
+            const hb = getMetricValue('housingBurden', regionId, yr);
+            const hbMean = burdenSeries.find((b) => b.year === yr)?.simpleMean ?? 0;
+            const grdpPc = yr >= 2013 ? getMetricValue('grdpPerCapita', regionId, yr) : null;
+            const realGrdp = yr >= 2013 ? getMetricValue('realGrdp', regionId, yr) : null;
+            const inf = yr >= 2013 ? getMetricValue('inflation', regionId, yr) : null;
+            const pop = yr >= 2013 ? getMetricValue('population', regionId, yr) : null;
+            return (
+              <tr key={yr} className={yr === year ? 'row-selected' : undefined}>
+                <td className="mono">
+                  {yr}
+                  {FIES_BENCHMARK_YEARS.has(yr) ? ' *' : ''}
+                </td>
+                <td className="num">{formatExactTableValue('housingBurden', hb)}</td>
+                <td className="num">{formatExactTableValue('housingBurden', hbMean)}</td>
+                <td className="num">
+                  {yr < 2013
+                    ? '—'
+                    : regionId === 1
+                      ? '—'
+                      : formatExactTableValue('grdpPerCapita', grdpPc)}
+                </td>
+                <td className="num">
+                  {yr < 2013 ? '—' : formatExactTableValue('realGrdp', realGrdp)}
+                </td>
+                <td className="num">
+                  {yr < 2013 ? '—' : formatExactTableValue('inflation', inf)}
+                </td>
+                <td className="num">
+                  {yr < 2013 ? '—' : formatExactTableValue('population', pop)}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  return (
+    <section id="explorer" className="content-section" aria-labelledby="explorer-heading">
+      <div className="container">
+        <div className="section-header-row">
+          <div>
+            <div className="section-kicker">Region Details</div>
+            <h2 id="explorer-heading" className="section-title">
+              Region Explorer: {region.name} ({region.code})
+            </h2>
+            <p className="section-lead">
+              View housing burden alongside regional income, total economic output, inflation, and
+              population for one region compared against the regional average (dashed blue line).
+            </p>
+          </div>
+
+          <div className="control-group">
+            <label htmlFor="explorer-region-select" className="control-label">
+              Choose Region
+            </label>
+            <select
+              id="explorer-region-select"
+              className="year-select"
+              value={regionId}
+              onChange={(e) => onSelectRegion(Number(e.target.value) as RegionId)}
+            >
+              {housingDataset.regions.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.code} — {r.name} ({r.islandGroup})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <FigurePlate
+          id="figure-3"
+          figureNumber="Figure 3"
+          title={`${region.name} (${region.code}) — Housing Burden (2009–2023) & Regional Indicators (2013–2023)`}
+          subtitle={`Solid black line = ${region.shortName}; dashed blue line = average of ${
+            excludeNcr ? '16 regions (without NCR)' : 'all 17 regions'
+          }. Click any year to highlight it.`}
+          sourceLine="Source: Thesis workbook (All Data for Housing Burden.xlsx). Housing burden covers 2009–2023; economic and population indicators cover 2013–2023."
+          filenameBase={`figure-3-explorer-${region.code.toLowerCase()}${excludeNcr ? '-excl-ncr' : ''}`}
+          svgRef={svgRef}
+          tableView={tableView}
+        >
+          {/* Primary Chart: Housing Burden 2009–2023 */}
+          <div className="chart-scroll-x">
+            <svg
+              ref={svgRef}
+              viewBox={`0 0 ${svgW} ${svgH}`}
+              width="100%"
+              className="dotstrip-svg"
+              role="img"
+              aria-label={`Housing burden index trajectory for ${region.name} from 2009 to 2023 compared against the unweighted regional simple mean.`}
+              style={{ display: 'block', width: '100%', height: 'auto' }}
+            >
+              {/* Y-axis gridlines & labels */}
+              {yTicks.map((tick) => (
+                <g key={tick}>
+                  <line
+                    x1={pad.left}
+                    y1={yScale(tick)}
+                    x2={svgW - pad.right}
+                    y2={yScale(tick)}
+                    stroke="#E5DFD3"
+                    strokeWidth={1}
+                  />
+                  <text
+                    x={pad.left - 8}
+                    y={yScale(tick) + 4}
+                    textAnchor="end"
+                    fontSize={11}
+                    fill="#565E67"
+                    className="tick-label"
+                  >
+                    {tick}
+                  </text>
+                </g>
+              ))}
+
+              {/* Y-axis spine + explicit non-zero break (//) */}
+              <line
+                x1={pad.left}
+                y1={pad.top}
+                x2={pad.left}
+                y2={svgH - pad.bottom - 14}
+                stroke="#111315"
+                strokeWidth={1.1}
+              />
+              <path
+                d={`M ${pad.left - 5} ${svgH - pad.bottom - 5} L ${pad.left + 5} ${svgH - pad.bottom - 9} M ${pad.left - 5} ${svgH - pad.bottom - 10} L ${pad.left + 5} ${svgH - pad.bottom - 14}`}
+                stroke="#111315"
+                strokeWidth={1.3}
+                fill="none"
+              />
+              <line
+                x1={pad.left}
+                y1={svgH - pad.bottom}
+                x2={svgW - pad.right}
+                y2={svgH - pad.bottom}
+                stroke="#111315"
+                strokeWidth={1.1}
+              />
+              <text
+                x={pad.left - 8}
+                y={svgH - pad.bottom + 4}
+                textAnchor="end"
+                fontSize={10}
+                fill="#565E67"
+                className="tick-label"
+              >
+                0
+              </text>
+
+              {/* Active year hairline */}
+              <line
+                x1={xScale(inspectYear)}
+                y1={pad.top}
+                x2={xScale(inspectYear)}
+                y2={svgH - pad.bottom}
+                stroke="#B33A1A"
+                strokeWidth={1.2}
+                strokeDasharray="3 2"
+              />
+
+              {/* Unweighted simple mean dashed trajectory */}
+              <path
+                d={meanPath}
+                fill="none"
+                stroke="#1D4E89"
+                strokeWidth={2}
+                strokeDasharray="6 4"
+              />
+
+              {/* Selected region trajectory */}
+              <path d={regionPath} fill="none" stroke="#111315" strokeWidth={2.6} />
+
+              {/* Interactive year points */}
+              {validBurden.map((pt) => {
+                const yr = pt.year as BurdenYear;
+                const isFies = FIES_BENCHMARK_YEARS.has(yr);
+                const isActive = yr === inspectYear;
+                const cx = xScale(yr);
+                const cy = yScale(pt.value);
+                return (
+                  <g
+                    key={yr}
+                    className="dot-btn-group"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${region.name}, ${yr}: housing burden ${formatMetricValue('housingBurden', pt.value)}, unweighted mean ${formatMetricValue('housingBurden', pt.simpleMean)}`}
+                    onClick={() => onSelectYear(yr)}
+                    onMouseEnter={() => setHoveredYear(yr)}
+                    onMouseLeave={() => setHoveredYear(null)}
+                    onFocus={() => setHoveredYear(yr)}
+                    onBlur={() => setHoveredYear(null)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectYear(yr);
+                      }
+                    }}
+                  >
+                    <circle cx={cx} cy={cy} r={12} fill="transparent" />
+                    <circle
+                      className="dot-focus-ring"
+                      cx={cx}
+                      cy={cy}
+                      r={8}
+                      fill="none"
+                      stroke="transparent"
+                      strokeWidth={2.2}
+                    />
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={isActive ? 5 : isFies ? 3.8 : 2.8}
+                      fill={isActive ? '#B33A1A' : isFies ? '#FFFDF9' : '#111315'}
+                      stroke={isActive ? '#FFFDF9' : '#111315'}
+                      strokeWidth={1.6}
+                    />
+                  </g>
+                );
+              })}
+
+              {/* Direct right-edge endpoint labels */}
+              {lastPt && (
+                <text
+                  x={svgW - pad.right + 8}
+                  y={adjRegEndY + 4}
+                  fontSize={11}
+                  fontWeight={700}
+                  fill="#111315"
+                  className="data-num"
+                >
+                  {region.code} {formatMetricValue('housingBurden', lastPt.value)}
+                </text>
+              )}
+              {lastMean && (
+                <text
+                  x={svgW - pad.right + 8}
+                  y={adjMeanEndY + 4}
+                  fontSize={10.5}
+                  fontWeight={600}
+                  fill="#1D4E89"
+                  className="data-num"
+                >
+                  Avg {formatMetricValue('housingBurden', lastMean.simpleMean)}
+                </text>
+              )}
+
+              {/* X-axis year ticks */}
+              {[2009, 2011, 2013, 2015, 2017, 2019, 2021, 2023].map((yr) => (
+                <text
+                  key={yr}
+                  x={xScale(yr)}
+                  y={svgH - pad.bottom + 18}
+                  textAnchor="middle"
+                  fontSize={11}
+                  fontWeight={FIES_BENCHMARK_YEARS.has(yr) ? 700 : 400}
+                  fill={FIES_BENCHMARK_YEARS.has(yr) ? '#111315' : '#565E67'}
+                  className="tick-label"
+                >
+                  {yr}
+                </text>
+              ))}
+              <text
+                x={(pad.left + svgW - pad.right) / 2}
+                y={svgH - 6}
+                textAnchor="middle"
+                fontSize={10.5}
+                fill="#565E67"
+              >
+                Year (hollow circles mark survey years: 2009, 2012, 2015, 2018, 2021)
+              </text>
+            </svg>
+          </div>
+
+          {/* Live Year Readout Bar */}
+          {activePoint && activePoint.value !== null && (
+            <div
+              aria-live="polite"
+              style={{
+                marginTop: '0.6rem',
+                padding: '0.55rem 0.8rem',
+                background: 'var(--bg-paper)',
+                border: '1px solid var(--rule-hairline)',
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                gap: '0.45rem 1rem',
+                fontSize: '0.82rem',
+              }}
+            >
+              <div>
+                <strong>
+                  {region.name} · {inspectYear}
+                </strong>
+              </div>
+              <div className="mono" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>
+                <span>
+                  Housing Burden: <strong>{formatMetricValue('housingBurden', activePoint.value)}</strong>
+                </span>
+                <span>
+                  Regional Avg ({activePoint.meanN}):{' '}
+                  <strong>{formatMetricValue('housingBurden', activePoint.simpleMean)}</strong>
+                </span>
+                <span>
+                  Difference: <strong>{formatSignedDeltaPts(activePoint.value - activePoint.simpleMean)}</strong>
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* 2x2 Small-Multiples Covariates (2013–2023) */}
+          <div className="explorer-covariates-grid" aria-label="2013 to 2023 regional covariates">
+            {COVARIATE_KEYS.map((cov) => (
+              <MiniCovariateChart
+                key={cov}
+                metric={cov}
+                regionId={regionId}
+                activeYear={year}
+                excludeNcr={excludeNcr}
+              />
+            ))}
+          </div>
+        </FigurePlate>
+      </div>
+    </section>
+  );
+}

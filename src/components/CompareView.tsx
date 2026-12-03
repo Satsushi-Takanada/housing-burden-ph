@@ -1,0 +1,695 @@
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { extent } from 'd3-array';
+import { scaleLinear } from 'd3-scale';
+import { line } from 'd3-shape';
+import { thesisConfig } from '../content/thesisConfig';
+import { housingDataset, getRegionMeta } from '../lib/dataset';
+import {
+  formatAxisTick,
+  formatExactTableValue,
+  formatMetricValue,
+  getMetricAggregate,
+  getMetricValue,
+  getMetricYears,
+} from '../lib/dataSelectors';
+import type { MetricKey, RegionId } from '../types/data';
+import { FigurePlate } from './FigurePlate';
+
+interface CompareViewProps {
+  compareRegions: RegionId[];
+  metric: MetricKey;
+  excludeNcr: boolean;
+  onChangeCompareRegions: (regions: RegionId[]) => void;
+  onChangeMetric: (metric: MetricKey) => void;
+}
+
+const METRIC_OPTIONS: Array<{ key: MetricKey; label: string }> = [
+  { key: 'housingBurden', label: 'Housing Burden (2009–23)' },
+  { key: 'grdpPerCapita', label: 'GRDP per Capita (2013–23)' },
+  { key: 'realGrdp', label: 'Real GRDP (2013–23)' },
+  { key: 'inflation', label: 'Regional Inflation (2013–23)' },
+  { key: 'population', label: 'Total Population (2013–23)' },
+];
+
+const COMPARE_PRESETS: Array<{ label: string; ids: RegionId[] }> = [
+  { label: 'NCR · Caraga · CAR', ids: [13, 16, 14] },
+  { label: 'Luzon Core (NCR · IV-A · III)', ids: [13, 4, 3] },
+  { label: 'Visayas (VI · VII · VIII)', ids: [6, 7, 8] },
+  { label: 'Mindanao (XIII · XI · BARMM)', ids: [16, 11, 15] },
+];
+
+// 4-series color-blind-safe Okabe-Ito-grounded editorial palette + distinct stroke dash & shapes
+const SERIES_STYLES: Array<{
+  color: string;
+  dash: string | undefined;
+  shape: 'circle' | 'square' | 'diamond' | 'triangle';
+}> = [
+  { color: '#B33A1A', dash: undefined, shape: 'diamond' },   // Terracotta-vermilion, solid
+  { color: '#1D4E89', dash: '8 3', shape: 'circle' },        // Deep cobalt, long-dash
+  { color: '#1B6B5A', dash: '3 3', shape: 'square' },        // Deep teal, short-dash
+  { color: '#6A3D9A', dash: '8 3 2 3', shape: 'triangle' },  // Deep plum, dash-dot
+];
+
+function SeriesMarker({
+  shape,
+  cx,
+  cy,
+  color,
+  size = 4,
+}: {
+  shape: 'circle' | 'square' | 'diamond' | 'triangle';
+  cx: number;
+  cy: number;
+  color: string;
+  size?: number;
+}): ReactNode {
+  if (shape === 'circle') {
+    return <circle cx={cx} cy={cy} r={size} fill={color} stroke="#FFFDF9" strokeWidth={1.2} />;
+  }
+  if (shape === 'square') {
+    return (
+      <rect
+        x={cx - size}
+        y={cy - size}
+        width={size * 2}
+        height={size * 2}
+        fill={color}
+        stroke="#FFFDF9"
+        strokeWidth={1.2}
+      />
+    );
+  }
+  if (shape === 'diamond') {
+    return (
+      <rect
+        x={cx - size}
+        y={cy - size}
+        width={size * 2}
+        height={size * 2}
+        transform={`rotate(45 ${cx} ${cy})`}
+        fill={color}
+        stroke="#FFFDF9"
+        strokeWidth={1.2}
+      />
+    );
+  }
+  return (
+    <polygon
+      points={`${cx},${cy - size - 1} ${cx - size - 1},${cy + size} ${cx + size + 1},${cy + size}`}
+      fill={color}
+      stroke="#FFFDF9"
+      strokeWidth={1.2}
+    />
+  );
+}
+
+export function CompareView({
+  compareRegions,
+  metric,
+  excludeNcr,
+  onChangeCompareRegions,
+  onChangeMetric,
+}: CompareViewProps): ReactNode {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [indexedMode, setIndexedMode] = useState(false);
+
+  const years = useMemo(() => getMetricYears(metric), [metric]);
+  const startYear = years[0] ?? 2013;
+  const endYear = years[years.length - 1] ?? 2023;
+  const [inspectYear, setInspectYear] = useState<number | null>(null);
+  const activeYear = inspectYear && years.includes(inspectYear) ? inspectYear : endYear;
+
+  const canIndex = metric !== 'inflation';
+  const effectiveIndexed = canIndex && indexedMode;
+
+  const varDoc = thesisConfig.variables[metric];
+
+  const toggleRegion = (rid: RegionId): void => {
+    if (compareRegions.includes(rid)) {
+      if (compareRegions.length <= 2) return; // Enforce 2–4 regions
+      onChangeCompareRegions(compareRegions.filter((id) => id !== rid));
+    } else {
+      if (compareRegions.length >= 4) return;
+      onChangeCompareRegions([...compareRegions, rid]);
+    }
+  };
+
+  // Build series per selected region (respecting Ilocos GRDPpc exclusion)
+  const regionSeriesList = useMemo(() => {
+    return compareRegions.map((rid, idx) => {
+      const region = getRegionMeta(rid);
+      const style = SERIES_STYLES[idx % SERIES_STYLES.length]!;
+      const isExcludedIlocos = metric === 'grdpPerCapita' && rid === 1;
+      const baseVal = isExcludedIlocos ? null : getMetricValue(metric, rid, startYear);
+
+      const points = years.map((yr) => {
+        const raw = isExcludedIlocos ? null : getMetricValue(metric, rid, yr);
+        const plotVal =
+          raw === null
+            ? null
+            : effectiveIndexed && baseVal && baseVal !== 0
+              ? (raw / baseVal) * 100
+              : raw;
+        return { year: yr, raw, plotVal };
+      });
+      return { region, style, isExcludedIlocos, points };
+    });
+  }, [compareRegions, metric, years, startYear, effectiveIndexed]);
+
+  // National unweighted simple mean series
+  const meanSeries = useMemo(() => {
+    const baseMean = getMetricAggregate(metric, startYear, excludeNcr).simpleMean;
+    return years.map((yr) => {
+      const agg = getMetricAggregate(metric, yr, excludeNcr);
+      const plotVal =
+        effectiveIndexed && baseMean !== 0 ? (agg.simpleMean / baseMean) * 100 : agg.simpleMean;
+      return { year: yr, raw: agg.simpleMean, plotVal, n: agg.n };
+    });
+  }, [metric, years, startYear, excludeNcr, effectiveIndexed]);
+
+  // SVG chart layout
+  const svgW = 780;
+  const svgH = 320;
+  const pad = { top: 24, right: 126, bottom: 44, left: 64 };
+
+  const allPlotVals = [
+    ...meanSeries.map((m) => m.plotVal),
+    ...regionSeriesList.flatMap((s) =>
+      s.points.map((p) => p.plotVal).filter((v): v is number => v !== null)
+    ),
+  ];
+  const [minPlot, maxPlot] = extent(allPlotVals);
+  const lo = minPlot ?? 0;
+  const hi = maxPlot ?? 100;
+  const span = Math.max(hi - lo, 1);
+
+  const isInflation = metric === 'inflation';
+  const yMin = isInflation
+    ? Math.min(-0.5, Math.floor(lo - 0.5))
+    : Math.max(0, lo - span * 0.1);
+  const yMax = hi + span * 0.1;
+  const needsBreak = !isInflation && yMin > 0;
+
+  const xScale = scaleLinear().domain([startYear, endYear]).range([pad.left, svgW - pad.right]);
+  const yScale = scaleLinear()
+    .domain([yMin, yMax])
+    .range([svgH - pad.bottom - (needsBreak ? 14 : 0), pad.top]);
+
+  const yTicks = yScale.ticks(5);
+
+  // Right-edge direct labels with simple greedy collision avoidance
+  const rightLabels = useMemo(() => {
+    const items: Array<{ id: string; text: string; color: string; targetY: number }> = [];
+    for (const s of regionSeriesList) {
+      if (s.isExcludedIlocos) continue;
+      const last = s.points[s.points.length - 1];
+      if (!last || last.plotVal === null) continue;
+      items.push({
+        id: String(s.region.id),
+        text: `${s.region.code} ${
+          effectiveIndexed ? last.plotVal.toFixed(1) : formatMetricValue(metric, last.raw)
+        }`,
+        color: s.style.color,
+        targetY: yScale(last.plotVal),
+      });
+    }
+    const lastM = meanSeries[meanSeries.length - 1];
+    if (lastM) {
+      items.push({
+        id: 'mean',
+        text: `Avg ${
+          effectiveIndexed ? lastM.plotVal.toFixed(1) : formatMetricValue(metric, lastM.raw)
+        }`,
+        color: '#565E67',
+        targetY: yScale(lastM.plotVal),
+      });
+    }
+
+    items.sort((a, b) => a.targetY - b.targetY);
+    const placed: Array<{ id: string; text: string; color: string; y: number }> = [];
+    for (const item of items) {
+      const prev = placed[placed.length - 1];
+      const y = prev ? Math.max(item.targetY, prev.y + 15) : item.targetY;
+      placed.push({ id: item.id, text: item.text, color: item.color, y });
+    }
+    return placed;
+  }, [regionSeriesList, meanSeries, effectiveIndexed, metric, yScale]);
+
+  const tableView = (
+    <div className="table-scroll">
+      <table className="broadsheet-table">
+        <caption>
+          Figure 4 multi-region comparison ({varDoc.label}, {startYear}–{endYear}):{' '}
+          {compareRegions.map((id) => getRegionMeta(id).code).join(', ')} and unweighted simple mean.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Year</th>
+            {regionSeriesList.map((s) => (
+              <th key={s.region.id} scope="col" className="num">
+                {s.region.code} ({s.region.shortName})
+              </th>
+            ))}
+            <th scope="col" className="num">
+              Regional Avg ({meanSeries[0]?.n ?? 17})
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {years.map((yr, idx) => (
+            <tr key={yr} className={yr === activeYear ? 'row-selected' : undefined}>
+              <td className="mono">{yr}</td>
+              {regionSeriesList.map((s) => {
+                const pt = s.points[idx];
+                return (
+                  <td key={s.region.id} className="num">
+                    {s.isExcludedIlocos
+                      ? '—'
+                      : effectiveIndexed && pt?.plotVal !== null && pt?.plotVal !== undefined
+                        ? pt.plotVal.toFixed(1)
+                        : formatExactTableValue(metric, pt?.raw ?? null)}
+                  </td>
+                );
+              })}
+              <td className="num">
+                {effectiveIndexed
+                  ? (meanSeries[idx]?.plotVal ?? 100).toFixed(1)
+                  : formatExactTableValue(metric, meanSeries[idx]?.raw ?? null)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  return (
+    <section id="compare" className="content-section" aria-labelledby="compare-heading">
+      <div className="container">
+        <div className="section-header-row">
+          <div>
+            <div className="section-kicker">Side-by-Side Comparison</div>
+            <h2 id="compare-heading" className="section-title">
+              Compare 2 to 4 Regions Across Indicators &amp; Years
+            </h2>
+            <p className="section-lead">
+              Select two to four regions to compare their trends side by side against the regional
+              average.
+            </p>
+          </div>
+        </div>
+
+        <FigurePlate
+          id="figure-4"
+          figureNumber="Figure 4"
+          title={`${varDoc.label} Comparison (${startYear}–${endYear})${
+            effectiveIndexed ? ` — Growth Since ${startYear} (= 100)` : ''
+          }`}
+          subtitle={`Comparing ${regionSeriesList
+            .map((s) => `${s.region.shortName} (${s.region.code})`)
+            .join(', ')} alongside the regional average (${varDoc.unitDisplay}).`}
+          sourceLine="Source: Thesis workbook (All Data for Housing Burden.xlsx). Dotted gray line shows the simple average across regions."
+          filenameBase={`figure-4-compare-${metric}-${compareRegions.join('-')}${effectiveIndexed ? '-idx' : ''}`}
+          svgRef={svgRef}
+          toolbar={
+            <div className="cartogram-toolbar">
+              {/* Row 1: Indicator selector + Actual/Growth switch */}
+              <div className="cartogram-toolbar-row">
+                <div className="control-group">
+                  <label htmlFor="compare-metric-select" className="control-label">
+                    Indicator
+                  </label>
+                  <select
+                    id="compare-metric-select"
+                    className="year-select"
+                    value={metric}
+                    onChange={(e) => onChangeMetric(e.target.value as MetricKey)}
+                  >
+                    {METRIC_OPTIONS.map((opt) => (
+                      <option key={opt.key} value={opt.key}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="control-group">
+                  <span className="control-label" id="compare-scale-label">
+                    Show As
+                  </span>
+                  <div className="segmented" role="group" aria-labelledby="compare-scale-label">
+                    <button
+                      type="button"
+                      className="segmented-btn"
+                      aria-pressed={!effectiveIndexed}
+                      onClick={() => setIndexedMode(false)}
+                    >
+                      Actual Values
+                    </button>
+                    <button
+                      type="button"
+                      className="segmented-btn"
+                      aria-pressed={effectiveIndexed}
+                      disabled={!canIndex}
+                      title={
+                        canIndex
+                          ? `Set every region to 100 in ${startYear} to compare growth rates`
+                          : 'Growth index is not available for inflation rates'
+                      }
+                      onClick={() => setIndexedMode(true)}
+                    >
+                      Growth ({startYear}=100)
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 2: Quick comparison presets */}
+              <div className="cartogram-toolbar-row">
+                <div className="control-group">
+                  <span className="control-label">Quick Picks</span>
+                  <div className="milestone-buttons">
+                    {COMPARE_PRESETS.map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        className="btn btn-sm"
+                        aria-pressed={preset.ids.join(',') === compareRegions.join(',')}
+                        onClick={() => onChangeCompareRegions(preset.ids)}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 3: 17-region multi-select chip rail (2 to 4 selected) */}
+              <div>
+                <div
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                    color: 'var(--ink-muted)',
+                    marginBottom: '0.4rem',
+                  }}
+                >
+                  Select 2–4 Regions ({compareRegions.length}/4 active)
+                </div>
+                <div className="chip-grid" role="group" aria-label="Choose 2 to 4 regions to compare">
+                  {housingDataset.regions.map((r) => {
+                    const idx = compareRegions.indexOf(r.id);
+                    const isSelected = idx !== -1;
+                    const style = isSelected ? SERIES_STYLES[idx % SERIES_STYLES.length] : null;
+                    const disabled =
+                      (!isSelected && compareRegions.length >= 4) ||
+                      (isSelected && compareRegions.length <= 2);
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        className="region-chip"
+                        aria-pressed={isSelected}
+                        disabled={disabled}
+                        onClick={() => toggleRegion(r.id)}
+                      >
+                        {style && (
+                          <span
+                            className="chip-swatch"
+                            style={{ backgroundColor: style.color }}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="mono">{r.code}</span>
+                        <span>{r.shortName}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          }
+          tableView={tableView}
+        >
+          <div className="chart-scroll-x">
+            <svg
+              ref={svgRef}
+              viewBox={`0 0 ${svgW} ${svgH}`}
+              width="100%"
+              className="dotstrip-svg"
+              role="img"
+              aria-label={`Multi-region line comparison of ${varDoc.label} from ${startYear} to ${endYear} for ${compareRegions.map((id) => getRegionMeta(id).name).join(', ')}.`}
+              style={{ display: 'block', width: '100%', height: 'auto' }}
+            >
+              {/* Y-axis gridlines & labels */}
+              {yTicks.map((tick, i) => (
+                <g key={i}>
+                  <line
+                    x1={pad.left}
+                    y1={yScale(tick)}
+                    x2={svgW - pad.right}
+                    y2={yScale(tick)}
+                    stroke="#E5DFD3"
+                    strokeWidth={1}
+                  />
+                  <text
+                    x={pad.left - 8}
+                    y={yScale(tick) + 4}
+                    textAnchor="end"
+                    fontSize={10.5}
+                    fill="#565E67"
+                    className="tick-label"
+                  >
+                    {effectiveIndexed ? tick.toFixed(0) : formatAxisTick(metric, tick)}
+                  </text>
+                </g>
+              ))}
+
+              {/* Y-axis spine + explicit non-zero break (//) */}
+              <line
+                x1={pad.left}
+                y1={pad.top}
+                x2={pad.left}
+                y2={svgH - pad.bottom - (needsBreak ? 14 : 0)}
+                stroke="#111315"
+                strokeWidth={1.1}
+              />
+              {needsBreak && (
+                <>
+                  <path
+                    d={`M ${pad.left - 5} ${svgH - pad.bottom - 5} L ${pad.left + 5} ${svgH - pad.bottom - 9} M ${pad.left - 5} ${svgH - pad.bottom - 10} L ${pad.left + 5} ${svgH - pad.bottom - 14}`}
+                    stroke="#111315"
+                    strokeWidth={1.3}
+                    fill="none"
+                  />
+                  <text
+                    x={pad.left - 8}
+                    y={svgH - pad.bottom + 4}
+                    textAnchor="end"
+                    fontSize={10}
+                    fill="#565E67"
+                    className="tick-label"
+                  >
+                    0
+                  </text>
+                </>
+              )}
+              <line
+                x1={pad.left}
+                y1={svgH - pad.bottom}
+                x2={svgW - pad.right}
+                y2={svgH - pad.bottom}
+                stroke="#111315"
+                strokeWidth={1.1}
+              />
+
+              {/* Zero reference line for Inflation or 100 baseline for Indexed mode */}
+              {isInflation && (
+                <line
+                  x1={pad.left}
+                  y1={yScale(0)}
+                  x2={svgW - pad.right}
+                  y2={yScale(0)}
+                  stroke="#111315"
+                  strokeWidth={1.2}
+                  strokeDasharray="3 3"
+                />
+              )}
+              {effectiveIndexed && (
+                <line
+                  x1={pad.left}
+                  y1={yScale(100)}
+                  x2={svgW - pad.right}
+                  y2={yScale(100)}
+                  stroke="#A9A193"
+                  strokeWidth={1.2}
+                  strokeDasharray="3 3"
+                />
+              )}
+
+              {/* Active inspection vertical hairline */}
+              <line
+                x1={xScale(activeYear)}
+                y1={pad.top}
+                x2={xScale(activeYear)}
+                y2={svgH - pad.bottom}
+                stroke="#A9A193"
+                strokeWidth={1}
+                strokeDasharray="2 2"
+              />
+
+              {/* Unweighted simple mean reference line */}
+              <path
+                d={
+                  line<{ year: number; plotVal: number }>()
+                    .x((d) => xScale(d.year))
+                    .y((d) => yScale(d.plotVal))(meanSeries) ?? ''
+                }
+                fill="none"
+                stroke="#7A818A"
+                strokeWidth={1.6}
+                strokeDasharray="2 4"
+              />
+
+              {/* Selected region lines & geometric markers */}
+              {regionSeriesList.map((s) => {
+                if (s.isExcludedIlocos) return null;
+                const valid = s.points.filter(
+                  (p): p is { year: number; raw: number; plotVal: number } => p.plotVal !== null
+                );
+                const dPath =
+                  line<{ year: number; plotVal: number }>()
+                    .x((d) => xScale(d.year))
+                    .y((d) => yScale(d.plotVal))(valid) ?? '';
+                return (
+                  <g key={s.region.id}>
+                    <path
+                      d={dPath}
+                      fill="none"
+                      stroke={s.style.color}
+                      strokeWidth={2.4}
+                      strokeDasharray={s.style.dash}
+                    />
+                    {valid.map((pt) => (
+                      <SeriesMarker
+                        key={pt.year}
+                        shape={s.style.shape}
+                        cx={xScale(pt.year)}
+                        cy={yScale(pt.plotVal)}
+                        color={s.style.color}
+                        size={pt.year === activeYear ? 4.8 : 3.2}
+                      />
+                    ))}
+                  </g>
+                );
+              })}
+
+              {/* Direct collision-resolved right-edge labels */}
+              {rightLabels.map((lbl) => (
+                <text
+                  key={lbl.id}
+                  x={svgW - pad.right + 8}
+                  y={lbl.y + 4}
+                  fontSize={10.5}
+                  fontWeight={lbl.id === 'mean' ? 500 : 700}
+                  fill={lbl.color}
+                  className="data-num"
+                >
+                  {lbl.text}
+                </text>
+              ))}
+
+              {/* Interactive invisible vertical column hit targets for year inspection */}
+              {years.map((yr) => {
+                const colW = (svgW - pad.right - pad.left) / Math.max(1, years.length - 1);
+                return (
+                  <rect
+                    key={yr}
+                    x={xScale(yr) - colW / 2}
+                    y={pad.top}
+                    width={colW}
+                    height={svgH - pad.bottom - pad.top}
+                    fill="transparent"
+                    style={{ cursor: 'crosshair' }}
+                    onMouseEnter={() => setInspectYear(yr)}
+                    onClick={() => setInspectYear(yr)}
+                  />
+                );
+              })}
+
+              {/* X-axis ticks */}
+              {years
+                .filter((yr, i) => years.length <= 11 || i % 2 === 0 || yr === endYear)
+                .map((yr) => (
+                  <text
+                    key={yr}
+                    x={xScale(yr)}
+                    y={svgH - pad.bottom + 18}
+                    textAnchor="middle"
+                    fontSize={10.5}
+                    fill="#565E67"
+                    className="tick-label"
+                  >
+                    {yr}
+                  </text>
+                ))}
+            </svg>
+          </div>
+
+          {/* Interactive Year Inspection Strip */}
+          <div
+            aria-live="polite"
+            style={{
+              marginTop: '0.6rem',
+              padding: '0.55rem 0.8rem',
+              background: 'var(--bg-paper)',
+              border: '1px solid var(--rule-hairline)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '0.5rem 1rem',
+              fontSize: '0.82rem',
+            }}
+          >
+            <div className="control-group">
+              <label htmlFor="compare-year-inspect" className="control-label">
+                Inspect Year
+              </label>
+              <select
+                id="compare-year-inspect"
+                className="year-select"
+                style={{ minHeight: '30px', padding: '0.15rem 0.4rem' }}
+                value={activeYear}
+                onChange={(e) => setInspectYear(Number(e.target.value))}
+              >
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="mono" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>
+              {regionSeriesList.map((s) => {
+                const pt = s.points.find((p) => p.year === activeYear);
+                return (
+                  <span key={s.region.id} style={{ color: s.style.color, fontWeight: 600 }}>
+                    {s.region.code}:{' '}
+                    {s.isExcludedIlocos
+                      ? '—'
+                      : effectiveIndexed && pt?.plotVal !== null && pt?.plotVal !== undefined
+                        ? `${pt.plotVal.toFixed(1)} (${formatMetricValue(metric, pt.raw)})`
+                        : formatMetricValue(metric, pt?.raw ?? null)}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        </FigurePlate>
+      </div>
+    </section>
+  );
+}
