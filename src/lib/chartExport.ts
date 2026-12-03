@@ -109,7 +109,7 @@ function buildStandaloneSvgString(
   // Figure number
   let cursorY = topPad + 12;
   parts.push(
-    `<text x="${padX}" y="${cursorY}" class="exp-mono" font-size="11" font-weight="700" fill="#1D4E89" letter-spacing="0.8">${escapeXml(meta.figureNumber.toUpperCase())}</text>`
+    `<text x="${padX}" y="${cursorY}" font-size="12" font-weight="700" fill="#485059">${escapeXml(meta.figureNumber)}</text>`
   );
   cursorY += 22;
 
@@ -168,6 +168,29 @@ function triggerDownload(blob: Blob, filename: string): void {
   link.click();
   document.body.removeChild(link);
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+export interface FigureCsvData {
+  headers: string[];
+  rows: Array<Array<string | number | null>>;
+}
+
+function escapeCsvCell(value: string | number | null | undefined): string {
+  if (value === null || value === undefined) return '';
+  const str = String(value);
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function exportRowsAsCsv(filenameBase: string, csvData: FigureCsvData): void {
+  const lines = [
+    csvData.headers.map(escapeCsvCell).join(','),
+    ...csvData.rows.map((row) => row.map(escapeCsvCell).join(',')),
+  ];
+  const blob = new Blob([`${lines.join('\n')}\n`], { type: 'text/csv;charset=utf-8' });
+  triggerDownload(blob, `${filenameBase}.csv`);
 }
 
 export function exportChartAsSvg(chartSvg: SVGSVGElement, meta: ChartExportMetadata): void {

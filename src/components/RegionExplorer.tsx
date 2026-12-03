@@ -86,9 +86,9 @@ function MiniCovariateChart({
     );
   }
 
-  const w = 360;
-  const h = 158;
-  const pad = { top: 14, right: 16, bottom: 26, left: 56 };
+  const w = 380;
+  const h = 172;
+  const pad = { top: 14, right: 16, bottom: 28, left: 64 };
 
   const allVals = series.flatMap((d) =>
     d.value !== null ? [d.value, d.simpleMean] : [d.simpleMean]
@@ -148,7 +148,7 @@ function MiniCovariateChart({
       </div>
       <div className="mini-chart-unit">
         Regional avg ({panelYear}):{' '}
-        <span className="mono">
+        <span className="num">
           {formatMetricValue(metric, activePoint?.simpleMean ?? null)}
         </span>
       </div>
@@ -173,10 +173,10 @@ function MiniCovariateChart({
             />
             <text
               x={pad.left - 6}
-              y={yScale(tick) + 3.5}
+              y={yScale(tick) + 4}
               textAnchor="end"
-              fontSize={9.5}
-              fill="#485059"
+              fontSize={11.5}
+              fill="#333940"
               className="tick-label"
             >
               {formatAxisTick(metric, tick)}
@@ -277,8 +277,8 @@ function MiniCovariateChart({
             x={xScale(yr)}
             y={h - 7}
             textAnchor="middle"
-            fontSize={9.5}
-            fill="#485059"
+            fontSize={11.5}
+            fill="#333940"
             className="tick-label"
           >
             {yr}
@@ -311,9 +311,9 @@ export function RegionExplorer({
   const activePoint = burdenSeries.find((p) => p.year === inspectYear) ?? burdenSeries[burdenSeries.length - 1];
 
   // Main Housing Burden SVG geometry
-  const svgW = 760;
-  const svgH = 260;
-  const pad = { top: 22, right: 86, bottom: 42, left: 58 };
+  const svgW = 780;
+  const svgH = 278;
+  const pad = { top: 24, right: 102, bottom: 48, left: 60 };
 
   const allY = burdenSeries.flatMap((d) =>
     d.value !== null ? [d.value, d.simpleMean] : [d.simpleMean]
@@ -362,6 +362,30 @@ export function RegionExplorer({
   const labelsClose = Math.abs(regEndY - meanEndY) < 16;
   const adjRegEndY = labelsClose ? (regEndY <= meanEndY ? regEndY - 7 : regEndY + 7) : regEndY;
   const adjMeanEndY = labelsClose ? (meanEndY < regEndY ? meanEndY - 7 : meanEndY + 7) : meanEndY;
+
+  const figureCsvData = useMemo(
+    () => ({
+      headers: [
+        'Year',
+        'Housing Burden',
+        `Regional Avg (${excludeNcr ? 16 : 17})`,
+        'GRDP per Capita (PHP, current)',
+        'Real GRDP (thousand PHP, 2018)',
+        'Inflation (%)',
+        'Population (persons)',
+      ],
+      rows: housingDataset.metadata.burdenYears.map((yr) => [
+        formatYearWithEst('housingBurden', yr),
+        getMetricValue('housingBurden', regionId, yr),
+        Number((burdenSeries.find((b) => b.year === yr)?.simpleMean ?? 0).toFixed(2)),
+        yr < 2013 || regionId === 1 ? 'n/a' : getMetricValue('grdpPerCapita', regionId, yr),
+        yr < 2013 ? 'n/a' : getMetricValue('realGrdp', regionId, yr),
+        yr < 2013 ? 'n/a' : getMetricValue('inflation', regionId, yr),
+        yr < 2013 ? 'n/a' : getMetricValue('population', regionId, yr),
+      ]),
+    }),
+    [regionId, excludeNcr, burdenSeries]
+  );
 
   const tableView = (
     <div
@@ -491,6 +515,7 @@ export function RegionExplorer({
           sourceLine="Source: PSA FIES, Regional Accounts, CPI, and Census series compiled in All Data for Housing Burden.xlsx. Housing burden covers 2009–2023; indicators cover 2013–2023."
           filenameBase={`figure-3-explorer-${region.code.toLowerCase()}${excludeNcr ? '-excl-ncr' : ''}`}
           svgRef={svgRef}
+          csvData={figureCsvData}
           highlighted={highlighted}
           tableView={tableView}
         >
@@ -520,8 +545,8 @@ export function RegionExplorer({
                     x={pad.left - 8}
                     y={yScale(tick) + 4}
                     textAnchor="end"
-                    fontSize={11}
-                    fill="#485059"
+                    fontSize={12.5}
+                    fill="#333940"
                     className="tick-label"
                   >
                     {tick}
@@ -556,8 +581,8 @@ export function RegionExplorer({
                 x={pad.left - 8}
                 y={svgH - pad.bottom + 4}
                 textAnchor="end"
-                fontSize={10}
-                fill="#485059"
+                fontSize={12}
+                fill="#333940"
                 className="tick-label"
               >
                 0
@@ -656,7 +681,7 @@ export function RegionExplorer({
                 <text
                   x={svgW - pad.right + 8}
                   y={adjRegEndY + 4}
-                  fontSize={11}
+                  fontSize={12.5}
                   fontWeight={700}
                   fill="#111315"
                   className="data-num"
@@ -668,7 +693,7 @@ export function RegionExplorer({
                 <text
                   x={svgW - pad.right + 8}
                   y={adjMeanEndY + 4}
-                  fontSize={10.5}
+                  fontSize={12}
                   fontWeight={600}
                   fill="#1D4E89"
                   className="data-num"
@@ -682,11 +707,11 @@ export function RegionExplorer({
                 <text
                   key={yr}
                   x={xScale(yr)}
-                  y={svgH - pad.bottom + 18}
+                  y={svgH - pad.bottom + 20}
                   textAnchor="middle"
-                  fontSize={11}
+                  fontSize={12.5}
                   fontWeight={FIES_BENCHMARK_YEARS.has(yr) ? 700 : 400}
-                  fill={FIES_BENCHMARK_YEARS.has(yr) ? '#111315' : '#485059'}
+                  fill={FIES_BENCHMARK_YEARS.has(yr) ? '#111315' : '#333940'}
                   className="tick-label"
                 >
                   {yr}
@@ -696,8 +721,8 @@ export function RegionExplorer({
                 x={(pad.left + svgW - pad.right) / 2}
                 y={svgH - 6}
                 textAnchor="middle"
-                fontSize={10.5}
-                fill="#485059"
+                fontSize={12}
+                fill="#333940"
               >
                 Year (solid dots = FIES survey years: 2009, 2012, 2015, 2018, 2021 · hollow dots = estimated)
               </text>
@@ -706,31 +731,18 @@ export function RegionExplorer({
 
           {/* Live Year Readout Bar */}
           {activePoint && activePoint.value !== null && (
-            <div
-              aria-live="polite"
-              style={{
-                marginTop: '0.6rem',
-                padding: '0.55rem 0.8rem',
-                background: 'var(--bg-paper)',
-                border: '1px solid var(--rule-hairline)',
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'space-between',
-                gap: '0.45rem 1rem',
-                fontSize: '0.82rem',
-              }}
-            >
+            <div className="chart-readout-strip" aria-live="polite">
               <div>
                 <strong>
                   {region.name} · {formatYearWithEst('housingBurden', inspectYear)}
                 </strong>
               </div>
-              <div className="mono" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>
+              <div className="num" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>
                 <span>
-                  Housing Burden: <strong>{formatMetricValue('housingBurden', activePoint.value)}</strong>
+                  Housing burden: <strong>{formatMetricValue('housingBurden', activePoint.value)}</strong>
                 </span>
                 <span>
-                  Regional Avg ({activePoint.meanN}):{' '}
+                  Regional avg ({activePoint.meanN}):{' '}
                   <strong>{formatMetricValue('housingBurden', activePoint.simpleMean)}</strong>
                 </span>
                 <span>

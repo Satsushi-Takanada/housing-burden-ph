@@ -81,7 +81,7 @@ export function DescriptiveFindings({
     return [
       {
         id: 'finding-1',
-        number: 'FINDING 01',
+        number: 'Finding 1',
         metricBadge: `Gap: ${ratio09.toFixed(2)}× → ${ratio23.toFixed(2)}×`,
         headline: 'Metro Manila remained highest every year, while the gap narrowed',
         body: `NCR ranked #1 in housing burden in every single year—starting at ${formatMetricValue('housingBurden', ncr09)} in 2009, reaching a high of ${formatMetricValue('housingBurden', ncr21)} in 2021, and standing at ${formatMetricValue('housingBurden', ncr23)} in 2022–2023. Even so, the gap between the highest and lowest regions narrowed from ${ratio09.toFixed(2)}× in 2009 (NCR vs. SOCCSKSARGEN at ${formatMetricValue('housingBurden', socc09)}) to ${ratio23.toFixed(2)}× in 2023 (NCR vs. BARMM at ${formatMetricValue('housingBurden', barmm23)}). Because NCR is much higher than other regions, including it raises the 2023 regional average by +${ncrMeanLift23.toFixed(2)} points (${formatMetricValue('housingBurden', agg23NoNcr.simpleMean)} to ${formatMetricValue('housingBurden', agg23.simpleMean)}).`,
@@ -92,7 +92,7 @@ export function DescriptiveFindings({
       },
       {
         id: 'finding-2',
-        number: 'FINDING 02',
+        number: 'Finding 2',
         metricBadge: `Caraga ${formatSignedDeltaPct(caragaPct)} · CAR ${formatSignedDeltaPct(carPct)}`,
         headline: 'Regions moved in very different directions from 2009 to 2023',
         body: `Across all 17 regions, average housing burden increased by ${formatSignedDeltaPct(meanPct09To23)} (${formatMetricValue('housingBurden', agg09.simpleMean)} to ${formatMetricValue('housingBurden', agg23.simpleMean)}), but regional paths differed sharply. Caraga experienced the largest increase (${formatMetricValue('housingBurden', caraga09)} to ${formatMetricValue('housingBurden', caraga23)}, ${formatSignedDeltaPct(caragaPct)}, peaking at ${formatMetricValue('housingBurden', caraga21)} in 2021), followed by Eastern Visayas (${formatMetricValue('housingBurden', evis09)} to ${formatMetricValue('housingBurden', evis23)}, ${formatSignedDeltaPct(evisPct)}). In contrast, CAR posted the largest decrease (${formatMetricValue('housingBurden', car09)} to ${formatMetricValue('housingBurden', car23)}, ${formatSignedDeltaPct(carPct)}), dropping from 2nd highest in 2009 to 5th in 2023.`,
@@ -103,7 +103,7 @@ export function DescriptiveFindings({
       },
       {
         id: 'finding-3',
-        number: 'FINDING 03',
+        number: 'Finding 3',
         metricBadge: `2018→21 Avg: +${surgePts.toFixed(2)} pts (${formatSignedDeltaPct(surgePct)})`,
         headline: 'Housing burden jumped nationwide between 2018 and 2021, then eased in 2022',
         body: `After staying relatively steady between 94 and 99 from 2009 to 2018 (dipping to ${formatMetricValue('housingBurden', agg18.simpleMean)} in 2018), the 17-region average climbed by +${surgePts.toFixed(2)} points (${formatSignedDeltaPct(surgePct)}) to its peak of ${formatMetricValue('housingBurden', agg21.simpleMean)} in 2021, with ${rising18To21Count} out of 17 regions increasing. In 2022, the average eased by ${pullbackPts.toFixed(2)} points to ${formatMetricValue('housingBurden', agg22.simpleMean)}.`,
@@ -114,7 +114,7 @@ export function DescriptiveFindings({
       },
       {
         id: 'finding-4',
-        number: 'FINDING 04',
+        number: 'Finding 4',
         metricBadge: `Real GRDP r = ${formatCorrelationR(corrReal.rAllValid)} (${formatCorrelationR(corrReal.rExclNcr)} w/o NCR)`,
         headline: 'Regions with larger economies tend to have higher housing burden',
         body: `From 2013 to 2023, housing burden shows a strong positive correlation with both Real GRDP (r = ${formatCorrelationR(corrReal.rAllValid)}) and GRDP per capita (r = ${formatCorrelationR(corrPc.rAllValid)}). Removing NCR lowers both numbers—to r = ${formatCorrelationR(corrReal.rExclNcr)} for Real GRDP and r = ${formatCorrelationR(corrPc.rExclNcr)} for GRDP per capita—showing that Metro Manila has a major effect, though a clear positive link still remains across the rest of the country.`,
@@ -125,7 +125,7 @@ export function DescriptiveFindings({
       },
       {
         id: 'finding-5',
-        number: 'FINDING 05',
+        number: 'Finding 5',
         metricBadge: `Inflation r = ${formatCorrelationR(corrInf.rAllValid)} (${formatCorrelationR(corrInf.rExclNcr)} w/o NCR)`,
         headline: 'Same-year regional inflation shows almost no direct link to housing burden',
         body: `Across 2013–2023, the overall correlation between annual regional inflation and housing burden is close to zero: r = ${formatCorrelationR(corrInf.rAllValid)} across all 17 regions and r = ${formatCorrelationR(corrInf.rExclNcr)} without NCR. This weak same-year link holds across both low-inflation years (2015) and high-inflation years (2018 and 2022–2023).`,
@@ -136,7 +136,7 @@ export function DescriptiveFindings({
       },
       {
         id: 'finding-6',
-        number: 'FINDING 06',
+        number: 'Finding 6',
         metricBadge: `Population r = ${formatCorrelationR(corrPop.rAllValid)} (${formatCorrelationR(corrPop.rExclNcr)} w/o NCR)`,
         headline: 'More populated regions generally report higher housing burden',
         body: `Total regional population has a moderate-to-strong positive correlation with housing burden from 2013 to 2023: r = ${formatCorrelationR(corrPop.rAllValid)} across all 17 regions, and r = ${formatCorrelationR(corrPop.rExclNcr)} when excluding NCR.`,

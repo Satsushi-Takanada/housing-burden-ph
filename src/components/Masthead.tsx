@@ -116,7 +116,7 @@ export function Masthead({ state, onSelectSection, onToggleNcr }: MastheadProps)
             <span
               className="sticky-filter-dot"
               style={{
-                backgroundColor: state.excludeNcr ? 'var(--accent-vermilion)' : 'var(--accent-cobalt)',
+                backgroundColor: state.excludeNcr ? 'var(--accent-vermilion)' : 'var(--ink-primary)',
               }}
               aria-hidden="true"
             />

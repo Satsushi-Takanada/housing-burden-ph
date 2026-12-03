@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { extent } from 'd3-array';
 import { scaleLinear } from 'd3-scale';
 import { line } from 'd3-shape';
@@ -43,14 +43,14 @@ const COMPARE_PRESETS: Array<{ label: string; ids: RegionId[] }> = [
   { label: 'Mindanao (XIII · XI · BARMM)', ids: [16, 11, 15] },
 ];
 
-// 4-series color-blind-safe Okabe-Ito-grounded editorial palette + distinct stroke dash & shapes
+// 4-series color-blind-safe palette (cobalt #1D4E89 reserved strictly for Regional Average)
 const SERIES_STYLES: Array<{
   color: string;
   dash: string | undefined;
   shape: 'circle' | 'square' | 'diamond' | 'triangle';
 }> = [
-  { color: '#B33A1A', dash: undefined, shape: 'diamond' },   // Terracotta-vermilion, solid
-  { color: '#1D4E89', dash: '8 3', shape: 'circle' },        // Deep cobalt, long-dash
+  { color: '#B33A1A', dash: undefined, shape: 'diamond' },   // Vermilion, solid (NCR / Series 1)
+  { color: '#111315', dash: '8 3', shape: 'circle' },        // Charcoal ink, long-dash
   { color: '#1B6B5A', dash: '3 3', shape: 'square' },        // Deep teal, short-dash
   { color: '#6A3D9A', dash: '8 3 2 3', shape: 'triangle' },  // Deep plum, dash-dot
 ];
@@ -122,6 +122,7 @@ export function CompareView({
   onChangeMetric,
 }: CompareViewProps): ReactNode {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const yearColRefs = useRef<Partial<Record<number, SVGGElement | null>>>({});
   const [indexedMode, setIndexedMode] = useState(false);
   const [limitNotice, setLimitNotice] = useState<string>('');
 
@@ -129,6 +130,7 @@ export function CompareView({
   const startYear = years[0] ?? 2013;
   const endYear = years[years.length - 1] ?? 2023;
   const [inspectYear, setInspectYear] = useState<number | null>(null);
+  const [tooltipVisible, setTooltipVisible] = useState(false);
   const activeYear = inspectYear && years.includes(inspectYear) ? inspectYear : endYear;
 
   const canIndex = metric !== 'inflation';
@@ -194,9 +196,9 @@ export function CompareView({
   }, [metric, years, startYear, excludeNcr, effectiveIndexed]);
 
   // SVG chart layout
-  const svgW = 780;
-  const svgH = 320;
-  const pad = { top: 24, right: 126, bottom: 44, left: 64 };
+  const svgW = 800;
+  const svgH = 340;
+  const pad = { top: 26, right: 142, bottom: 48, left: 70 };
 
   const allPlotVals = [
     ...meanSeries.map((m) => m.plotVal),
@@ -246,7 +248,7 @@ export function CompareView({
         text: `Avg ${
           effectiveIndexed ? lastM.plotVal.toFixed(1) : formatMetricValue(metric, lastM.raw)
         }`,
-        color: '#485059',
+        color: '#1D4E89',
         targetY: yScale(lastM.plotVal),
       });
     }
@@ -289,6 +291,31 @@ export function CompareView({
     const trailer = validEnd[validEnd.length - 1]!;
     return `${leader.region.shortName} leads selected regions in ${varDoc.shortLabel.toLowerCase()} at ${leaderStr} vs. ${trailer.region.shortName} at ${formatMetricValue(metric, trailer.raw)}, ${endYear}`;
   }, [regionSeriesList, varDoc.shortLabel, startYear, endYear, effectiveIndexed, metric]);
+  const figureCsvData = useMemo(
+    () => ({
+      headers: [
+        'Year',
+        ...regionSeriesList.map((s) => formatRegionLabel(s.region, 'tableHeader')),
+        `Regional Avg (${meanSeries[0]?.n ?? 17})`,
+      ],
+      rows: years.map((yr, idx) => [
+        formatYearWithEst(metric, yr),
+        ...regionSeriesList.map((s) => {
+          if (s.isExcludedIlocos) return 'n/a';
+          const pt = s.points[idx];
+          if (effectiveIndexed && pt?.plotVal !== null && pt?.plotVal !== undefined) {
+            return Number(pt.plotVal.toFixed(1));
+          }
+          return pt?.raw ?? '';
+        }),
+        effectiveIndexed
+          ? Number((meanSeries[idx]?.plotVal ?? 100).toFixed(1))
+          : Number((meanSeries[idx]?.raw ?? 0).toFixed(2)),
+      ]),
+    }),
+    [years, metric, regionSeriesList, meanSeries, effectiveIndexed]
+  );
+
   const tableView = (
     <div
       className="table-scroll"
@@ -385,6 +412,7 @@ export function CompareView({
           sourceLine="Source: PSA series compiled in All Data for Housing Burden.xlsx. Dotted gray line shows the simple average across regions."
           filenameBase={`figure-4-compare-${metric}-${compareRegions.join('-')}${effectiveIndexed ? '-idx' : ''}`}
           svgRef={svgRef}
+          csvData={figureCsvData}
           highlighted={highlighted}
           toolbar={
             <div className="cartogram-toolbar">
@@ -491,11 +519,8 @@ export function CompareView({
                       role="status"
                       aria-live="polite"
                       style={{
-                        fontSize: '0.76rem',
-                        color:
-                          compareRegions.length >= 4
-                            ? 'var(--accent-vermilion)'
-                            : 'var(--ink-muted)',
+                        fontSize: '0.82rem',
+                        color: 'var(--ink-secondary)',
                         fontWeight: compareRegions.length >= 4 ? 600 : 400,
                       }}
                     >
@@ -618,8 +643,8 @@ export function CompareView({
                     x={pad.left - 8}
                     y={yScale(tick) + 4}
                     textAnchor="end"
-                    fontSize={10.5}
-                    fill="#485059"
+                    fontSize={12.5}
+                    fill="#333940"
                     className="tick-label"
                   >
                     {effectiveIndexed ? tick.toFixed(0) : formatAxisTick(metric, tick)}
@@ -648,8 +673,8 @@ export function CompareView({
                     x={pad.left - 8}
                     y={svgH - pad.bottom + 4}
                     textAnchor="end"
-                    fontSize={10}
-                    fill="#485059"
+                    fontSize={12}
+                    fill="#333940"
                     className="tick-label"
                   >
                     0
@@ -700,7 +725,7 @@ export function CompareView({
                 strokeDasharray="2 2"
               />
 
-              {/* Unweighted simple mean reference line */}
+              {/* Unweighted simple mean reference line (cobalt blue reserved for regional average) */}
               <path
                 d={
                   line<{ year: number; plotVal: number }>()
@@ -708,9 +733,9 @@ export function CompareView({
                     .y((d) => yScale(d.plotVal))(meanSeries) ?? ''
                 }
                 fill="none"
-                stroke="#485059"
-                strokeWidth={1.7}
-                strokeDasharray="3 4"
+                stroke="#1D4E89"
+                strokeWidth={1.9}
+                strokeDasharray="5 4"
               />
 
               {/* Selected region lines & geometric markers */}
@@ -753,8 +778,8 @@ export function CompareView({
                   key={lbl.id}
                   x={svgW - pad.right + 8}
                   y={lbl.y + 4}
-                  fontSize={10.5}
-                  fontWeight={lbl.id === 'mean' ? 500 : 700}
+                  fontSize={12}
+                  fontWeight={lbl.id === 'mean' ? 600 : 700}
                   fill={lbl.color}
                   className="data-num"
                 >
@@ -762,23 +787,185 @@ export function CompareView({
                 </text>
               ))}
 
-              {/* Interactive invisible vertical column hit targets for year inspection */}
-              {years.map((yr) => {
+              {/* Focusable & hoverable year columns for interactive tooltips + keyboard navigation */}
+              {years.map((yr, yrIdx) => {
                 const colW = (svgW - pad.right - pad.left) / Math.max(1, years.length - 1);
+                const cx = xScale(yr);
+                const handleColKeyDown = (e: KeyboardEvent<SVGGElement>): void => {
+                  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                    const nextYr = years[yrIdx + (e.key === 'ArrowRight' ? 1 : -1)];
+                    if (nextYr !== undefined) {
+                      e.preventDefault();
+                      setInspectYear(nextYr);
+                      setTooltipVisible(true);
+                      yearColRefs.current[nextYr]?.focus();
+                    }
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setTooltipVisible(false);
+                    (e.currentTarget as SVGGElement).blur();
+                  } else if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setInspectYear(yr);
+                    setTooltipVisible(true);
+                  }
+                };
                 return (
-                  <rect
+                  <g
                     key={yr}
-                    x={xScale(yr) - colW / 2}
-                    y={pad.top}
-                    width={colW}
-                    height={svgH - pad.bottom - pad.top}
-                    fill="transparent"
+                    ref={(el) => {
+                      yearColRefs.current[yr] = el;
+                    }}
+                    className="dot-btn-group"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Inspect ${formatYearWithEst(metric, yr)}: ${regionSeriesList
+                      .map((s) => {
+                        const pt = s.points[yrIdx];
+                        const v = s.isExcludedIlocos
+                          ? 'n/a'
+                          : effectiveIndexed && pt?.plotVal !== null && pt?.plotVal !== undefined
+                            ? pt.plotVal.toFixed(1)
+                            : formatMetricValue(metric, pt?.raw ?? null);
+                        return `${s.region.code} ${v}`;
+                      })
+                      .join(', ')}. Use left or right arrow keys to move years.`}
                     style={{ cursor: 'crosshair' }}
-                    onMouseEnter={() => setInspectYear(yr)}
-                    onClick={() => setInspectYear(yr)}
-                  />
+                    onMouseEnter={() => {
+                      setInspectYear(yr);
+                      setTooltipVisible(true);
+                    }}
+                    onMouseLeave={() => setTooltipVisible(false)}
+                    onFocus={() => {
+                      setInspectYear(yr);
+                      setTooltipVisible(true);
+                    }}
+                    onBlur={() => setTooltipVisible(false)}
+                    onClick={() => {
+                      setInspectYear(yr);
+                      setTooltipVisible(true);
+                    }}
+                    onKeyDown={handleColKeyDown}
+                  >
+                    <rect
+                      x={cx - colW / 2}
+                      y={pad.top}
+                      width={colW}
+                      height={svgH - pad.bottom - pad.top}
+                      fill="transparent"
+                    />
+                    <rect
+                      className="bar-focus-ring"
+                      x={cx - 4}
+                      y={pad.top}
+                      width={8}
+                      height={svgH - pad.bottom - pad.top}
+                      fill="none"
+                      stroke="transparent"
+                      strokeWidth={2}
+                      opacity={0}
+                    />
+                  </g>
                 );
               })}
+
+              {/* Interactive Hover & Keyboard Focus Tooltip inside Chart */}
+              {tooltipVisible && (() => {
+                const yrIdx = years.indexOf(activeYear);
+                if (yrIdx < 0) return null;
+                const activeX = xScale(activeYear);
+                const rowCount = regionSeriesList.length + 1;
+                const tipW = 196;
+                const tipH = 26 + rowCount * 17 + 6;
+                const flipLeft = activeX + tipW + 16 > svgW - pad.right;
+                const tx = flipLeft ? Math.max(pad.left + 4, activeX - tipW - 12) : activeX + 12;
+                const ty = pad.top + 6;
+                const meanPt = meanSeries[yrIdx];
+                return (
+                  <g style={{ pointerEvents: 'none' }} aria-hidden="true">
+                    <rect
+                      x={tx}
+                      y={ty}
+                      width={tipW}
+                      height={tipH}
+                      fill="#FFFDF9"
+                      stroke="#111315"
+                      strokeWidth={1.2}
+                    />
+                    <text x={tx + 9} y={ty + 17} fontSize={12} fontWeight={700} fill="#111315">
+                      {formatYearWithEst(metric, activeYear)}
+                    </text>
+                    {regionSeriesList.map((s, i) => {
+                      const pt = s.points[yrIdx];
+                      const valStr = s.isExcludedIlocos
+                        ? 'n/a'
+                        : effectiveIndexed && pt?.plotVal !== null && pt?.plotVal !== undefined
+                          ? pt.plotVal.toFixed(1)
+                          : formatMetricValue(metric, pt?.raw ?? null);
+                      return (
+                        <g key={s.region.id}>
+                          <circle cx={tx + 12} cy={ty + 32 + i * 17} r={3.5} fill={s.style.color} />
+                          <text
+                            x={tx + 21}
+                            y={ty + 36 + i * 17}
+                            fontSize={11.5}
+                            fontWeight={600}
+                            fill="#111315"
+                          >
+                            {s.region.code}
+                          </text>
+                          <text
+                            x={tx + tipW - 9}
+                            y={ty + 36 + i * 17}
+                            textAnchor="end"
+                            fontSize={11.5}
+                            fontWeight={600}
+                            fill="#111315"
+                            className="data-num"
+                          >
+                            {valStr}
+                          </text>
+                        </g>
+                      );
+                    })}
+                    {meanPt && (
+                      <g>
+                        <line
+                          x1={tx + 8}
+                          y1={ty + 32 + regionSeriesList.length * 17}
+                          x2={tx + 17}
+                          y2={ty + 32 + regionSeriesList.length * 17}
+                          stroke="#1D4E89"
+                          strokeWidth={2}
+                          strokeDasharray="3 2"
+                        />
+                        <text
+                          x={tx + 21}
+                          y={ty + 36 + regionSeriesList.length * 17}
+                          fontSize={11.5}
+                          fill="#1D4E89"
+                          fontWeight={600}
+                        >
+                          Regional avg
+                        </text>
+                        <text
+                          x={tx + tipW - 9}
+                          y={ty + 36 + regionSeriesList.length * 17}
+                          textAnchor="end"
+                          fontSize={11.5}
+                          fill="#1D4E89"
+                          fontWeight={600}
+                          className="data-num"
+                        >
+                          {effectiveIndexed
+                            ? meanPt.plotVal.toFixed(1)
+                            : formatMetricValue(metric, meanPt.raw)}
+                        </text>
+                      </g>
+                    )}
+                  </g>
+                );
+              })()}
 
               {/* X-axis ticks */}
               {years
@@ -787,10 +974,10 @@ export function CompareView({
                   <text
                     key={yr}
                     x={xScale(yr)}
-                    y={svgH - pad.bottom + 18}
+                    y={svgH - pad.bottom + 20}
                     textAnchor="middle"
-                    fontSize={10.5}
-                    fill="#485059"
+                    fontSize={12.5}
+                    fill="#333940"
                     className="tick-label"
                   >
                     {yr}
@@ -799,30 +986,45 @@ export function CompareView({
             </svg>
           </div>
 
-          {/* Interactive Year Inspection Strip */}
-          <div
-            aria-live="polite"
-            style={{
-              marginTop: '0.6rem',
-              padding: '0.55rem 0.8rem',
-              background: 'var(--bg-paper)',
-              border: '1px solid var(--rule-hairline)',
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '0.5rem 1rem',
-              fontSize: '0.82rem',
-            }}
-          >
-            <div className="control-group">
-              <label htmlFor="compare-year-inspect" className="control-label">
-                Inspect Year
+          {/* Interactive Year Readout Strip + Accessible Fallback Year Select */}
+          <div className="chart-readout-strip" aria-live="polite">
+            <div className="num" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem', alignItems: 'center' }}>
+              <strong>{formatYearWithEst(metric, activeYear)}:</strong>
+              {regionSeriesList.map((s) => {
+                const pt = s.points.find((p) => p.year === activeYear);
+                return (
+                  <span key={s.region.id} style={{ color: s.style.color, fontWeight: 600 }}>
+                    {s.region.code}:{' '}
+                    {s.isExcludedIlocos
+                      ? 'n/a'
+                      : effectiveIndexed && pt?.plotVal !== null && pt?.plotVal !== undefined
+                        ? `${pt.plotVal.toFixed(1)} (${formatMetricValue(metric, pt.raw)})`
+                        : formatMetricValue(metric, pt?.raw ?? null)}
+                  </span>
+                );
+              })}
+              <span style={{ color: 'var(--accent-cobalt)', fontWeight: 600 }}>
+                Avg:{' '}
+                {(() => {
+                  const m = meanSeries.find((p) => p.year === activeYear);
+                  if (!m) return 'n/a';
+                  return effectiveIndexed
+                    ? m.plotVal.toFixed(1)
+                    : formatMetricValue(metric, m.raw);
+                })()}
+              </span>
+            </div>
+            <div className="control-group" style={{ gap: '0.4rem' }}>
+              <label
+                htmlFor="compare-year-inspect"
+                style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}
+              >
+                Year fallback
               </label>
               <select
                 id="compare-year-inspect"
                 className="year-select"
-                style={{ minHeight: '30px', padding: '0.15rem 0.4rem' }}
+                style={{ minHeight: '36px', padding: '0.2rem 0.45rem', fontSize: '0.84rem' }}
                 value={activeYear}
                 onChange={(e) => setInspectYear(Number(e.target.value))}
               >
@@ -832,21 +1034,6 @@ export function CompareView({
                   </option>
                 ))}
               </select>
-            </div>
-            <div className="mono" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>
-              {regionSeriesList.map((s) => {
-                const pt = s.points.find((p) => p.year === activeYear);
-                return (
-                  <span key={s.region.id} style={{ color: s.style.color, fontWeight: 600 }}>
-                    {s.region.code}:{' '}
-                    {s.isExcludedIlocos
-                      ? '—'
-                      : effectiveIndexed && pt?.plotVal !== null && pt?.plotVal !== undefined
-                        ? `${pt.plotVal.toFixed(1)} (${formatMetricValue(metric, pt.raw)})`
-                        : formatMetricValue(metric, pt?.raw ?? null)}
-                  </span>
-                );
-              })}
             </div>
           </div>
         </FigurePlate>

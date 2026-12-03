@@ -144,6 +144,7 @@ export function SchematicCartogram({
   const tileRefs = useRef<Partial<Record<RegionId, SVGGElement | null>>>({});
   const [isPlaying, setIsPlaying] = useState(false);
   const [playSpeed, setPlaySpeed] = useState<0.5 | 1 | 2>(1);
+  const [levelScaleMode, setLevelScaleMode] = useState<'diverging' | 'sequential'>('diverging');
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(() =>
     typeof window !== 'undefined'
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -217,6 +218,28 @@ export function SchematicCartogram({
     const stops = SEQ_COLORS.map((_, i) => seqMin + i * step);
     return scaleLinear<string>().domain(stops).range(SEQ_COLORS).clamp(true);
   }, [seqMin, seqMax]);
+
+  // Diverging level scale centered right on the active regional average (e.g. 108.60 in 2023)
+  const levelCenter = levelData.aggregate.simpleMean;
+  const levelMaxDev = useMemo(() => {
+    const maxAbove = Math.max(15, seqMax - levelCenter);
+    const maxBelow = Math.max(15, levelCenter - seqMin);
+    return Math.max(maxAbove, maxBelow);
+  }, [seqMin, seqMax, levelCenter]);
+
+  const levelDivScale = useMemo(() => {
+    const half = levelMaxDev / 2;
+    return scaleLinear<string>()
+      .domain([
+        levelCenter - levelMaxDev,
+        levelCenter - half,
+        levelCenter,
+        levelCenter + half,
+        levelCenter + levelMaxDev,
+      ])
+      .range(DIV_COLORS)
+      .clamp(true);
+  }, [levelCenter, levelMaxDev]);
 
   // Delta-mode data & diverging scale
   const deltaData = useMemo(
@@ -355,13 +378,59 @@ export function SchematicCartogram({
   const figureSubtitle =
     mode === 'level'
       ? `Tile map of the 17 Philippine regions. ${
-          excludeNcr
-            ? `NCR is hidden so color contrast spans ${seqMin}–${seqMax} (average of 16 regions: ${formatMetricValue('housingBurden', levelData.aggregate.simpleMean)}).`
-            : `Darker shades show higher housing burden (${seqMin}–${seqMax}; 17-region average: ${formatMetricValue('housingBurden', levelData.aggregate.simpleMean)}).`
-        } Click any region to see its trend.`
-      : `Change from ${deltaFrom} to ${deltaTo} shown in ${
+          levelScaleMode === 'diverging'
+            ? `Centered on the ${year} regional average (${formatMetricValue('housingBurden', levelCenter)}): blue tiles sit below average, warm red tiles sit above average.`
+            : excludeNcr
+              ? `NCR is hidden so shading spans ${seqMin}–${seqMax} (16-region average: ${formatMetricValue('housingBurden', levelCenter)}).`
+              : `Darker shades show higher housing burden (${seqMin}–${seqMax}; 17-region average: ${formatMetricValue('housingBurden', levelCenter)}).`
+        } Click any tile to inspect its 2009–2023 trend.`
+      : `Tile map of housing burden change from ${deltaFrom} to ${deltaTo} in ${
           deltaUnit === 'pct' ? 'percent (%)' : 'points'
         }. Regional average ${excludeNcr ? '(without NCR) ' : ''}moved ${formatSignedDeltaPct(deltaData.meanDeltaPct)} (${formatSignedDeltaPts(deltaData.meanDeltaPts)} pts).`;
+
+  const figureCsvData = useMemo(
+    () =>
+      mode === 'level'
+        ? {
+            headers: [
+              'Rank',
+              'Code',
+              'Region',
+              'Island Group',
+              `Housing Burden (${formatYearWithEst('housingBurden', year)})`,
+              `Diff vs Regional Avg (${formatMetricValue('housingBurden', levelCenter)})`,
+            ],
+            rows: levelData.rows.map((r) => [
+              r.excludedByToggle ? 'Excluded' : r.rank,
+              r.region.code,
+              r.region.name,
+              r.region.islandGroup,
+              r.value,
+              r.excludedByToggle ? '' : Number(r.diffFromMean.toFixed(2)),
+            ]),
+          }
+        : {
+            headers: [
+              'Rank (% Change)',
+              'Code',
+              'Region',
+              formatYearWithEst('housingBurden', deltaFrom),
+              formatYearWithEst('housingBurden', deltaTo),
+              'Points Change',
+              'Percent Change',
+            ],
+            rows: deltaData.rows.map((r) => [
+              r.excludedByToggle ? 'Excluded' : r.rank,
+              r.region.code,
+              r.region.name,
+              r.fromValue,
+              r.toValue,
+              Number(r.deltaPts.toFixed(2)),
+              Number(r.deltaPct.toFixed(2)),
+            ]),
+          },
+    [mode, year, levelCenter, levelData.rows, deltaFrom, deltaTo, deltaData.rows]
+  );
 
   const tableView = (
     <div
@@ -494,10 +563,11 @@ export function SchematicCartogram({
           sourceLine="Source: PSA FIES series compiled in All Data for Housing Burden.xlsx. Tile map arranges the 17 Philippine regions north to south. FIES survey years: 2009, 2012, 2015, 2018, 2021; other years are estimated (2022–2023 identical across all regions)."
           filenameBase={
             mode === 'level'
-              ? `figure-2-cartogram-level-${year}${excludeNcr ? '-excl-ncr' : ''}`
-              : `figure-2-cartogram-delta-${deltaFrom}-${deltaTo}-${deltaUnit}${excludeNcr ? '-excl-ncr' : ''}`
+              ? `figure-2-tile-map-level-${year}${excludeNcr ? '-excl-ncr' : ''}`
+              : `figure-2-tile-map-delta-${deltaFrom}-${deltaTo}-${deltaUnit}${excludeNcr ? '-excl-ncr' : ''}`
           }
           svgRef={svgRef}
+          csvData={figureCsvData}
           highlighted={highlighted}
           toolbar={
             <div className="cartogram-toolbar">
@@ -526,6 +596,32 @@ export function SchematicCartogram({
                     </button>
                   </div>
                 </div>
+
+                {mode === 'level' && (
+                  <div className="control-group">
+                    <span className="control-label" id="level-scale-label">
+                      Color scale
+                    </span>
+                    <div className="segmented" role="group" aria-labelledby="level-scale-label">
+                      <button
+                        type="button"
+                        className="segmented-btn segmented-btn-sm"
+                        aria-pressed={levelScaleMode === 'diverging'}
+                        onClick={() => setLevelScaleMode('diverging')}
+                      >
+                        Centered on avg
+                      </button>
+                      <button
+                        type="button"
+                        className="segmented-btn segmented-btn-sm"
+                        aria-pressed={levelScaleMode === 'sequential'}
+                        onClick={() => setLevelScaleMode('sequential')}
+                      >
+                        Sequential
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {mode === 'delta' && (
                   <div className="control-group">
@@ -563,8 +659,8 @@ export function SchematicCartogram({
                     </span>
                     {isEstimatedYear('housingBurden', year) && (
                       <span
-                        className="mono"
-                        style={{ fontSize: '0.75rem', color: 'var(--ink-muted)' }}
+                        className="num"
+                        style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}
                         title="Non-survey estimated or carried-forward year"
                       >
                         est.
@@ -759,21 +855,20 @@ export function SchematicCartogram({
 
                 {/* Island-group left marginalia labels & subtle sea-channel rules */}
                 <text
-                  x={10}
-                  y={getTileY(1) + tileH / 2 + 4}
-                  fontSize={10.5}
+                  x={8}
+                  y={getTileY(1) + tileH / 2 + 2}
+                  fontSize={12}
                   fontWeight={700}
-                  letterSpacing={1.2}
-                  fill="#485059"
+                  fill="#333940"
                 >
-                  LUZON
+                  Luzon
                 </text>
-                <text x={10} y={getTileY(1) + tileH / 2 + 18} fontSize={9.5} fill="#485059">
+                <text x={8} y={getTileY(1) + tileH / 2 + 17} fontSize={10.5} fill="#485059">
                   8 regions
                 </text>
 
                 <line
-                  x1={10}
+                  x1={8}
                   y1={visayasDividerY}
                   x2={svgWidth - padRight}
                   y2={visayasDividerY}
@@ -783,21 +878,20 @@ export function SchematicCartogram({
                 />
 
                 <text
-                  x={10}
+                  x={8}
                   y={getTileY(4) + tileH / 2 - 2}
-                  fontSize={10.5}
+                  fontSize={12}
                   fontWeight={700}
-                  letterSpacing={1.2}
-                  fill="#485059"
+                  fill="#333940"
                 >
-                  VISAYAS
+                  Visayas
                 </text>
-                <text x={10} y={getTileY(4) + tileH / 2 + 12} fontSize={9.5} fill="#485059">
+                <text x={8} y={getTileY(4) + tileH / 2 + 13} fontSize={10.5} fill="#485059">
                   3 regions
                 </text>
 
                 <line
-                  x1={10}
+                  x1={8}
                   y1={mindanaoDividerY}
                   x2={svgWidth - padRight}
                   y2={mindanaoDividerY}
@@ -807,16 +901,15 @@ export function SchematicCartogram({
                 />
 
                 <text
-                  x={10}
+                  x={8}
                   y={getTileY(5) + tileH - 2}
-                  fontSize={10.5}
+                  fontSize={12}
                   fontWeight={700}
-                  letterSpacing={1.2}
-                  fill="#485059"
+                  fill="#333940"
                 >
-                  MINDANAO
+                  Mindanao
                 </text>
-                <text x={10} y={getTileY(5) + tileH + 12} fontSize={9.5} fill="#485059">
+                <text x={8} y={getTileY(5) + tileH + 13} fontSize={10.5} fill="#485059">
                   6 regions
                 </text>
 
@@ -847,7 +940,10 @@ export function SchematicCartogram({
                     primaryReadout = 'Excluded';
                     ariaDetail = 'Excluded by NCR sensitivity switch';
                   } else if (mode === 'level' && lvl) {
-                    fill = seqScale(lvl.value);
+                    fill =
+                      levelScaleMode === 'diverging'
+                        ? levelDivScale(lvl.value)
+                        : seqScale(lvl.value);
                     ink = pickContrastInk(fill);
                     primaryReadout = formatMetricValue('housingBurden', lvl.value);
                     ariaDetail = `Housing burden ${primaryReadout} in ${year}, ${isAboveAverage ? 'above' : 'at or below'} regional average, rank ${lvl.rank} of ${levelData.aggregate.n}`;
@@ -945,11 +1041,10 @@ export function SchematicCartogram({
                       {/* Concise region short name (bottom) */}
                       <text
                         x={x + 8}
-                        y={y + 58}
-                        fontSize={10}
-                        fontWeight={500}
+                        y={y + 59}
+                        fontSize={10.5}
+                        fontWeight={600}
                         fill={ink}
-                        opacity={0.92}
                       >
                         {region.shortName}
                       </text>
@@ -964,27 +1059,53 @@ export function SchematicCartogram({
                   <>
                     <div className="legend-header">
                       <span>
-                        Housing Burden ({year}){excludeNcr ? ' — Without NCR' : ''}
+                        Housing burden ({year}){excludeNcr ? ' — without NCR' : ''}
                       </span>
-                      <span className="mono">
+                      <span className="num">
                         Regional avg ({levelData.aggregate.n}):{' '}
-                        {formatMetricValue('housingBurden', levelData.aggregate.simpleMean)}
+                        <strong>{formatMetricValue('housingBurden', levelCenter)}</strong>
                       </span>
                     </div>
-                    <div
-                      className="legend-ramp"
-                      style={{
-                        background: `linear-gradient(to right, ${SEQ_COLORS.join(', ')})`,
-                      }}
-                    />
-                    <div className="legend-ticks">
-                      <span>{seqMin} (Lower)</span>
-                      <span>{Math.round((seqMin + seqMax) / 2)}</span>
-                      <span>{seqMax} (Higher)</span>
+                    <div className="legend-ramp-wrap">
+                      <div
+                        className="legend-ramp"
+                        style={{
+                          background: `linear-gradient(to right, ${(levelScaleMode === 'diverging' ? DIV_COLORS : SEQ_COLORS).join(', ')})`,
+                        }}
+                      />
+                      <span
+                        className="legend-avg-pin"
+                        style={{
+                          left:
+                            levelScaleMode === 'diverging'
+                              ? '50%'
+                              : `${Math.max(0, Math.min(100, ((levelCenter - seqMin) / (seqMax - seqMin)) * 100))}%`,
+                        }}
+                        aria-hidden="true"
+                      />
                     </div>
-                    <div style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)', marginTop: '0.15rem' }}>
+                    <div className="legend-ticks">
+                      {levelScaleMode === 'diverging' ? (
+                        <>
+                          <span>{Math.round(levelCenter - levelMaxDev)} (Below avg)</span>
+                          <span style={{ fontWeight: 700, color: 'var(--ink-primary)' }}>
+                            Avg {formatMetricValue('housingBurden', levelCenter)}
+                          </span>
+                          <span>{Math.round(levelCenter + levelMaxDev)} (Above avg)</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>{seqMin} (Lower)</span>
+                          <span style={{ fontWeight: 700, color: 'var(--ink-primary)' }}>
+                            Avg {formatMetricValue('housingBurden', levelCenter)}
+                          </span>
+                          <span>{seqMax} (Higher)</span>
+                        </>
+                      )}
+                    </div>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)', marginTop: '0.15rem' }}>
                       <strong>▲</strong> Top-right triangle marks regions above the {year} regional
-                      average ({formatMetricValue('housingBurden', levelData.aggregate.simpleMean)}).
+                      average ({formatMetricValue('housingBurden', levelCenter)}).
                     </div>
                   </>
                 ) : (
@@ -994,7 +1115,7 @@ export function SchematicCartogram({
                         Change {deltaFrom} → {deltaTo} (
                         {deltaUnit === 'pct' ? '%' : 'Points'})
                       </span>
-                      <span className="mono">
+                      <span className="num">
                         Avg change:{' '}
                         {deltaUnit === 'pct'
                           ? formatSignedDeltaPct(deltaData.meanDeltaPct)
@@ -1042,7 +1163,7 @@ export function SchematicCartogram({
               <div>
                 <div className="inspector-kicker">
                   <span>{selectedRegion.islandGroup}</span>
-                  <span className="mono">{selectedRegion.code}</span>
+                  <span className="num">{selectedRegion.code}</span>
                 </div>
                 <h3 className="inspector-name">{selectedRegion.name}</h3>
                 {selectedRegion.officialName.trim().toLowerCase() !==
@@ -1075,7 +1196,7 @@ export function SchematicCartogram({
                   </div>
                   <div className="inspector-stat-note">
                     Avg ={' '}
-                    <span className="mono">
+                    <span className="num">
                       {formatMetricValue('housingBurden', getBurdenAggregate(year, excludeNcr).simpleMean)}
                     </span>
                   </div>
@@ -1154,10 +1275,10 @@ export function SchematicCartogram({
                       />
                       <text
                         x={sparkPad.left - 5}
-                        y={sparkY(tv) + 3}
+                        y={sparkY(tv) + 4}
                         textAnchor="end"
-                        fontSize={9}
-                        fill="#485059"
+                        fontSize={10.5}
+                        fill="#333940"
                         className="tick-label"
                       >
                         {tv}
@@ -1240,10 +1361,10 @@ export function SchematicCartogram({
                     <text
                       key={yr}
                       x={sparkX(yr)}
-                      y={sparkH - 6}
+                      y={sparkH - 5}
                       textAnchor="middle"
-                      fontSize={9}
-                      fill="#485059"
+                      fontSize={10.5}
+                      fill="#333940"
                       className="tick-label"
                     >
                       {yr}

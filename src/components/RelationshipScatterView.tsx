@@ -41,9 +41,9 @@ const COVARIATE_TABS: Array<{ key: CovariateKey; label: string }> = [
   { key: 'population', label: 'Total Population' },
 ];
 
-// Color-blind-safe island group palette paired with distinct shapes
+// Color-blind-safe island group palette paired with distinct shapes (cobalt reserved for average/all-regions reference)
 const GROUP_STYLE: Record<IslandGroup, { color: string; label: string }> = {
-  Luzon: { color: '#1D4E89', label: 'Luzon (circle)' },
+  Luzon: { color: '#333940', label: 'Luzon (circle)' },
   Visayas: { color: '#1B6B5A', label: 'Visayas (square)' },
   Mindanao: { color: '#6A3D9A', label: 'Mindanao (triangle)' },
 };
@@ -211,17 +211,17 @@ export function RelationshipScatterView({
   const activeFilterBadge = excludeNcr ? 'Without NCR' : 'All 17 regions';
 
   // Unified two-panel SVG: Top = Scatter Plot, Bottom = Year-by-Year Correlation Strip (2013–2023)
-  const svgW = 780;
-  const scatterTop = 22;
-  const scatterH = 310;
-  const padL = 66;
-  const padR = 96; // Extra right margin for direct trendline end labels ("All regions", "Without NCR")
+  const svgW = 800;
+  const scatterTop = 24;
+  const scatterH = 320;
+  const padL = 70;
+  const padR = 112; // Generous right margin for direct trendline labels at 12px+
   const scatterBottomY = scatterTop + scatterH;
 
-  const stripHeaderY = scatterBottomY + 62;
-  const stripTop = stripHeaderY + 26;
-  const stripH = 128;
-  const svgH = stripTop + stripH + 34;
+  const stripHeaderY = scatterBottomY + 68;
+  const stripTop = stripHeaderY + 32;
+  const stripH = 138;
+  const svgH = stripTop + stripH + 38;
 
   // Compute X and Y domains
   const [rawXMin, rawXMax] = extent(scatter.points, (d) => d.x);
@@ -370,6 +370,28 @@ export function RelationshipScatterView({
     [scatter.points, scope, selectedRegionId]
   );
 
+  const figureCsvData = useMemo(
+    () => ({
+      headers: [
+        'Year',
+        'Code',
+        'Region',
+        'Island Group',
+        `${varDoc.shortLabel} (${varDoc.unitDisplay})`,
+        'Housing Burden',
+      ],
+      rows: scatter.points.map((pt) => [
+        formatYearWithEst('housingBurden', pt.year),
+        pt.region.code,
+        pt.region.name,
+        pt.region.islandGroup,
+        pt.x,
+        pt.y,
+      ]),
+    }),
+    [scatter.points, varDoc.shortLabel, varDoc.unitDisplay]
+  );
+
   const tableView = (
     <div
       className="table-scroll"
@@ -451,6 +473,7 @@ export function RelationshipScatterView({
           sourceLine="Source: PSA FIES, Regional Accounts, CPI, and Census series compiled in All Data for Housing Burden.xlsx."
           filenameBase={`figure-5-scatter-${covariate}-${scope}${excludeNcr ? '-excl-ncr' : ''}`}
           svgRef={svgRef}
+          csvData={figureCsvData}
           highlighted={highlighted}
           toolbar={
             <div className="cartogram-toolbar">
@@ -559,7 +582,7 @@ export function RelationshipScatterView({
               >
                 r = {formatCorrelationR(scatter.activeCorr.rAllValid)}
               </div>
-              <div className="ledger-sub mono">
+              <div className="ledger-sub num">
                 {formatPanelCountLabel(scatter.activeCorr.nAllValid, scope)}
               </div>
             </div>
@@ -577,7 +600,7 @@ export function RelationshipScatterView({
               >
                 r = {formatCorrelationR(scatter.activeCorr.rExclNcr)}
               </div>
-              <div className="ledger-sub mono">
+              <div className="ledger-sub num">
                 {formatPanelCountLabel(scatter.activeCorr.nExclNcr, scope)}
               </div>
             </div>
@@ -662,8 +685,8 @@ export function RelationshipScatterView({
                     x={padL - 8}
                     y={yScale(tick) + 4}
                     textAnchor="end"
-                    fontSize={10.5}
-                    fill="#485059"
+                    fontSize={12.5}
+                    fill="#333940"
                     className="tick-label"
                   >
                     {tick}
@@ -683,10 +706,10 @@ export function RelationshipScatterView({
                   />
                   <text
                     x={xScale(tick)}
-                    y={scatterBottomY + 17}
+                    y={scatterBottomY + 20}
                     textAnchor="middle"
-                    fontSize={10.5}
-                    fill="#485059"
+                    fontSize={12.5}
+                    fill="#333940"
                     className="tick-label"
                   >
                     {formatAxisTick(covariate, tick)}
@@ -726,8 +749,8 @@ export function RelationshipScatterView({
                 x={padL - 8}
                 y={scatterBottomY + 4}
                 textAnchor="end"
-                fontSize={9.5}
-                fill="#485059"
+                fontSize={12}
+                fill="#333940"
                 className="tick-label"
               >
                 0
@@ -772,24 +795,24 @@ export function RelationshipScatterView({
 
               {/* Axis labels */}
               <text
-                transform={`translate(16, ${(scatterTop + scatterBottomY) / 2}) rotate(-90)`}
+                transform={`translate(18, ${(scatterTop + scatterBottomY) / 2}) rotate(-90)`}
                 textAnchor="middle"
-                fontSize={11}
+                fontSize={13}
                 fontWeight={600}
-                fill="#3F464E"
+                fill="#333940"
               >
-                Housing Burden
+                Housing burden
               </text>
               <text
                 x={(padL + svgW - padR) / 2}
-                y={scatterBottomY + 35}
+                y={scatterBottomY + 40}
                 textAnchor="middle"
-                fontSize={11}
+                fontSize={13}
                 fontWeight={600}
-                fill="#3F464E"
+                fill="#333940"
               >
                 {varDoc.label} ({varDoc.unitDisplay}
-                {effectiveLogX ? ' — Log scale' : ''})
+                {effectiveLogX ? ' — log scale' : ''})
               </text>
 
               {/* Two Labeled Trendlines: All Regions & Without NCR */}
@@ -807,8 +830,8 @@ export function RelationshipScatterView({
                   />
                   <text
                     x={dualTrends.allSeg.x2 + 6}
-                    y={dualTrends.allLabelY + 3.5}
-                    fontSize={10}
+                    y={dualTrends.allLabelY + 4}
+                    fontSize={12}
                     fontWeight={700}
                     fill="#1D4E89"
                   >
@@ -831,14 +854,14 @@ export function RelationshipScatterView({
                   />
                   <text
                     x={Math.min(dualTrends.noNcrSeg.x2 + 6, svgW - padR + 6)}
-                    y={dualTrends.noNcrLabelY + 3.5}
-                    fontSize={10}
+                    y={dualTrends.noNcrLabelY + 4}
+                    fontSize={12}
                     fontWeight={700}
                     fill="#B33A1A"
                     style={{
                       paintOrder: 'stroke',
-                      stroke: '#FFFDF9',
-                      strokeWidth: 3.5,
+                      stroke: '#FAF8F4',
+                      strokeWidth: 4,
                       strokeLinejoin: 'round',
                     }}
                   >
@@ -958,14 +981,14 @@ export function RelationshipScatterView({
                 strokeWidth={1}
               />
               {/* Title + Active Filter Tag + Clear Legend + Non-overlapping Overall r readout */}
-              <text x={padL} y={stripHeaderY} fontSize={11.5} fontWeight={700} fill="#111315">
-                Year-by-Year Correlation (r), 2013–2023
+              <text x={padL} y={stripHeaderY} fontSize={13} fontWeight={700} fill="#111315">
+                Year-by-year correlation (r), 2013–2023
               </text>
               <text
                 x={svgW - 24}
                 y={stripHeaderY}
                 textAnchor="end"
-                fontSize={10.5}
+                fontSize={12}
                 fontWeight={600}
                 fill={excludeNcr ? '#B33A1A' : '#1D4E89'}
               >
@@ -973,30 +996,30 @@ export function RelationshipScatterView({
               </text>
 
               {/* Inline SVG Legend right-aligned above chart (zero overlap with 2023 bar!) */}
-              <g transform={`translate(${padL}, ${stripHeaderY + 14})`}>
-                <rect x={0} y={-8} width={10} height={9} fill="#1D4E89" />
-                <text x={15} y={0} fontSize={10} fill="#3F464E">
+              <g transform={`translate(${padL}, ${stripHeaderY + 18})`}>
+                <rect x={0} y={-9} width={11} height={10} fill="#1D4E89" />
+                <text x={16} y={0} fontSize={12} fill="#333940">
                   Bar = All regions
                 </text>
 
-                <circle cx={112} cy={-3.5} r={4} fill="#FFFDF9" stroke="#B33A1A" strokeWidth={1.8} />
-                <text x={121} y={0} fontSize={10} fill="#3F464E">
+                <circle cx={136} cy={-4} r={4.5} fill="#FFFDF9" stroke="#B33A1A" strokeWidth={1.8} />
+                <text x={146} y={0} fontSize={12} fill="#333940">
                   Dot = Without NCR
                 </text>
 
                 <line
-                  x1={230}
-                  y1={-3.5}
-                  x2={252}
-                  y2={-3.5}
+                  x1={284}
+                  y1={-4}
+                  x2={308}
+                  y2={-4}
                   stroke={excludeNcr ? '#B33A1A' : '#1D4E89'}
-                  strokeWidth={1.5}
+                  strokeWidth={1.8}
                   strokeDasharray="4 3"
                 />
                 <text
-                  x={258}
+                  x={314}
                   y={0}
-                  fontSize={10}
+                  fontSize={12}
                   fontWeight={700}
                   fill={excludeNcr ? '#B33A1A' : '#1D4E89'}
                   className="data-num"
@@ -1019,10 +1042,10 @@ export function RelationshipScatterView({
                   />
                   <text
                     x={padL - 8}
-                    y={rYScale(rv) + 3.5}
+                    y={rYScale(rv) + 4}
                     textAnchor="end"
-                    fontSize={10}
-                    fill="#485059"
+                    fontSize={12}
+                    fill="#333940"
                     className="tick-label"
                   >
                     {rv > 0 ? `+${rv.toFixed(1)}` : rv.toFixed(1)}
@@ -1131,7 +1154,7 @@ export function RelationshipScatterView({
                       x={cx}
                       y={barLabelY}
                       textAnchor="middle"
-                      fontSize={9}
+                      fontSize={11}
                       fontWeight={!excludeNcr || isSelectedYr ? 700 : 500}
                       fill="#111315"
                       className="data-num"
@@ -1154,14 +1177,14 @@ export function RelationshipScatterView({
                       x={cx}
                       y={dotLabelY}
                       textAnchor="middle"
-                      fontSize={8.5}
+                      fontSize={10.5}
                       fontWeight={excludeNcr ? 700 : 600}
                       fill={excludeNcr ? '#94280E' : '#111315'}
                       className="data-num"
                       style={{
                         paintOrder: 'stroke',
-                        stroke: '#FFFDF9',
-                        strokeWidth: 3,
+                        stroke: '#FAF8F4',
+                        strokeWidth: 3.5,
                         strokeLinejoin: 'round',
                       }}
                     >
@@ -1171,11 +1194,11 @@ export function RelationshipScatterView({
                     {/* Year label */}
                     <text
                       x={cx}
-                      y={stripTop + stripH + 16}
+                      y={stripTop + stripH + 20}
                       textAnchor="middle"
-                      fontSize={10}
+                      fontSize={12}
                       fontWeight={isSelectedYr ? 700 : 500}
-                      fill={isSelectedYr ? '#111315' : '#485059'}
+                      fill={isSelectedYr ? '#111315' : '#333940'}
                       className="tick-label"
                     >
                       {item.year}
@@ -1188,20 +1211,7 @@ export function RelationshipScatterView({
 
           {/* Live Hovered / Focused Point Readout */}
           {hoveredPoint && (
-            <div
-              aria-live="polite"
-              style={{
-                marginTop: '0.6rem',
-                padding: '0.5rem 0.8rem',
-                background: 'var(--bg-paper)',
-                border: '1px solid var(--rule-hairline)',
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'space-between',
-                gap: '0.45rem 1rem',
-                fontSize: '0.82rem',
-              }}
-            >
+            <div className="chart-readout-strip" aria-live="polite">
               <div>
                 <strong>
                   {formatRegionLabel(hoveredPoint.region, 'full')} ·{' '}
@@ -1211,13 +1221,13 @@ export function RelationshipScatterView({
                   ({hoveredPoint.region.islandGroup})
                 </span>
               </div>
-              <div className="mono" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>
+              <div className="num" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem' }}>
                 <span>
                   {varDoc.shortLabel}:{' '}
                   <strong>{formatMetricValue(covariate, hoveredPoint.x)}</strong>
                 </span>
                 <span>
-                  Housing Burden:{' '}
+                  Housing burden:{' '}
                   <strong>{formatMetricValue('housingBurden', hoveredPoint.y)}</strong>
                 </span>
               </div>

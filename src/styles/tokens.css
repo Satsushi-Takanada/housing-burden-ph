@@ -15,26 +15,29 @@
   --bg-exclusion: #f7ece8;
 
   /* Rules & Borders */
-  --rule-hairline: #d6cfc2;   /* Decorative gridlines & table row rules */
+  --rule-hairline: #d6cfc2;   /* Single editorial rule style for separators & gridlines */
   --rule-medium: #766f63;     /* 4.69:1 on #FAF8F4, 4.89:1 on #FFFDF9 — UI control borders (>= 3:1) */
   --rule-strong: #111315;
 
   /* Ink */
   --ink-primary: #111315;     /* 17.55:1 on #FAF8F4 */
-  --ink-secondary: #3f464e;   /*  9.01:1 on #FAF8F4 */
+  --ink-secondary: #333940;   /* 11.15:1 on #FAF8F4 — crisp readable prose & chart text */
   --ink-muted: #485059;       /*  7.71:1 on #FAF8F4, 7.00:1 on #F1EDE4, 8.05:1 on #FFFDF9 */
   --ink-inverse: #faf8f4;
 
-  /* Editorial & Analytical Accents (color-blind-safe cobalt / vermilion / amber) */
-  --accent-cobalt: #1d4e89;      /* 8.3:1 on #FAF8F4 — national simple mean, selection */
+  /* Strict Color Roles:
+     - Vermilion (#B33A1A): NCR & active data highlights only
+     - Cobalt (#1D4E89): Regional average reference only
+     - Ink (#111315 / #333940): Navigation, chrome, headings, focus, UI accents */
+  --accent-cobalt: #1d4e89;      /* 7.91:1 on #FAF8F4 — regional average only */
   --accent-cobalt-soft: #e7eff7;
-  --accent-vermilion: #b33a1a;   /* 5.9:1 on #FAF8F4 — NCR focal point, positive delta */
+  --accent-vermilion: #b33a1a;   /* 5.60:1 on #FAF8F4 — NCR & active highlight only */
   --accent-vermilion-soft: #f9ebe6;
-  --accent-flag: #944b00;        /* 6.5:1 on #FAF8F4 — data flags & caveats */
+  --accent-flag: #944b00;
   --accent-flag-border: #c4761c;
 
-  /* Focus ring */
-  --focus-ring: #1d4e89;
+  /* Neutral high-contrast focus ring (does not borrow regional average blue or NCR red) */
+  --focus-ring: #111315;
 
   /* Typography */
   --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
