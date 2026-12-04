@@ -1,8 +1,4 @@
 region_id,region_code,region_name,island_group,year,housing_burden,data_flags
-1,I,Ilocos Region,Luzon,2009,94.61,
-1,I,Ilocos Region,Luzon,2010,95.59,
-1,I,Ilocos Region,Luzon,2011,96.50,
-1,I,Ilocos Region,Luzon,2012,97.34,
 1,I,Ilocos Region,Luzon,2013,94.87,
 1,I,Ilocos Region,Luzon,2014,90.56,
 1,I,Ilocos Region,Luzon,2015,89.84,
@@ -14,10 +10,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 1,I,Ilocos Region,Luzon,2021,96.55,ILOCOS_BURDEN_REPEAT_18_19
 1,I,Ilocos Region,Luzon,2022,94.13,
 1,I,Ilocos Region,Luzon,2023,94.13,2023_CARRY_FORWARD
-2,II,Cagayan Valley,Luzon,2009,79.33,
-2,II,Cagayan Valley,Luzon,2010,77.15,
-2,II,Cagayan Valley,Luzon,2011,75.06,
-2,II,Cagayan Valley,Luzon,2012,73.08,
 2,II,Cagayan Valley,Luzon,2013,73.46,
 2,II,Cagayan Valley,Luzon,2014,73.80,
 2,II,Cagayan Valley,Luzon,2015,74.09,
@@ -29,10 +21,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 2,II,Cagayan Valley,Luzon,2021,102.25,
 2,II,Cagayan Valley,Luzon,2022,100.55,
 2,II,Cagayan Valley,Luzon,2023,100.55,2023_CARRY_FORWARD
-3,III,Central Luzon,Luzon,2009,109.38,
-3,III,Central Luzon,Luzon,2010,106.87,
-3,III,Central Luzon,Luzon,2011,104.64,
-3,III,Central Luzon,Luzon,2012,102.63,
 3,III,Central Luzon,Luzon,2013,102.56,
 3,III,Central Luzon,Luzon,2014,102.50,
 3,III,Central Luzon,Luzon,2015,102.45,
@@ -44,10 +32,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 3,III,Central Luzon,Luzon,2021,135.95,
 3,III,Central Luzon,Luzon,2022,127.59,
 3,III,Central Luzon,Luzon,2023,127.59,2023_CARRY_FORWARD
-4,IV-A,CALABARZON,Luzon,2009,119.20,
-4,IV-A,CALABARZON,Luzon,2010,120.49,
-4,IV-A,CALABARZON,Luzon,2011,121.73,
-4,IV-A,CALABARZON,Luzon,2012,122.90,
 4,IV-A,CALABARZON,Luzon,2013,121.28,
 4,IV-A,CALABARZON,Luzon,2014,119.80,
 4,IV-A,CALABARZON,Luzon,2015,118.46,
@@ -59,10 +43,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 4,IV-A,CALABARZON,Luzon,2021,133.83,
 4,IV-A,CALABARZON,Luzon,2022,128.20,
 4,IV-A,CALABARZON,Luzon,2023,128.20,2023_CARRY_FORWARD
-5,V,Bicol,Luzon,2009,95.89,
-5,V,Bicol,Luzon,2010,100.11,
-5,V,Bicol,Luzon,2011,104.17,
-5,V,Bicol,Luzon,2012,108.09,
 5,V,Bicol,Luzon,2013,103.56,
 5,V,Bicol,Luzon,2014,99.48,
 5,V,Bicol,Luzon,2015,95.78,
@@ -74,10 +54,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 5,V,Bicol,Luzon,2021,104.35,
 5,V,Bicol,Luzon,2022,101.53,
 5,V,Bicol,Luzon,2023,101.53,2023_CARRY_FORWARD
-6,VI,Western Visayas,Visayas,2009,91.70,
-6,VI,Western Visayas,Visayas,2010,93.45,
-6,VI,Western Visayas,Visayas,2011,94.94,
-6,VI,Western Visayas,Visayas,2012,96.22,
 6,VI,Western Visayas,Visayas,2013,93.38,
 6,VI,Western Visayas,Visayas,2014,90.70,
 6,VI,Western Visayas,Visayas,2015,88.20,
@@ -89,10 +65,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 6,VI,Western Visayas,Visayas,2021,118.89,
 6,VI,Western Visayas,Visayas,2022,107.44,
 6,VI,Western Visayas,Visayas,2023,107.44,2023_CARRY_FORWARD
-7,VII,Central Visayas,Visayas,2009,106.22,
-7,VII,Central Visayas,Visayas,2010,107.23,
-7,VII,Central Visayas,Visayas,2011,108.17,
-7,VII,Central Visayas,Visayas,2012,109.04,
 7,VII,Central Visayas,Visayas,2013,112.39,
 7,VII,Central Visayas,Visayas,2014,115.41,
 7,VII,Central Visayas,Visayas,2015,118.17,
@@ -104,10 +76,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 7,VII,Central Visayas,Visayas,2021,143.64,
 7,VII,Central Visayas,Visayas,2022,132.43,
 7,VII,Central Visayas,Visayas,2023,132.43,2023_CARRY_FORWARD
-8,VIII,Eastern Visayas,Visayas,2009,76.79,
-8,VIII,Eastern Visayas,Visayas,2010,81.17,
-8,VIII,Eastern Visayas,Visayas,2011,85.47,
-8,VIII,Eastern Visayas,Visayas,2012,89.71,
 8,VIII,Eastern Visayas,Visayas,2013,89.89,
 8,VIII,Eastern Visayas,Visayas,2014,90.06,
 8,VIII,Eastern Visayas,Visayas,2015,90.21,
@@ -119,10 +87,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 8,VIII,Eastern Visayas,Visayas,2021,112.32,
 8,VIII,Eastern Visayas,Visayas,2022,107.41,
 8,VIII,Eastern Visayas,Visayas,2023,107.41,2023_CARRY_FORWARD
-9,IX,Zamboanga Peninsula,Mindanao,2009,81.89,
-9,IX,Zamboanga Peninsula,Mindanao,2010,80.18,
-9,IX,Zamboanga Peninsula,Mindanao,2011,78.60,
-9,IX,Zamboanga Peninsula,Mindanao,2012,77.13,
 9,IX,Zamboanga Peninsula,Mindanao,2013,75.54,
 9,IX,Zamboanga Peninsula,Mindanao,2014,74.12,
 9,IX,Zamboanga Peninsula,Mindanao,2015,72.83,
@@ -134,10 +98,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 9,IX,Zamboanga Peninsula,Mindanao,2021,81.68,
 9,IX,Zamboanga Peninsula,Mindanao,2022,83.29,
 9,IX,Zamboanga Peninsula,Mindanao,2023,83.29,2023_CARRY_FORWARD
-10,X,Northern Mindanao,Mindanao,2009,85.89,
-10,X,Northern Mindanao,Mindanao,2010,88.08,
-10,X,Northern Mindanao,Mindanao,2011,90.11,
-10,X,Northern Mindanao,Mindanao,2012,92.01,
 10,X,Northern Mindanao,Mindanao,2013,91.37,
 10,X,Northern Mindanao,Mindanao,2014,90.81,
 10,X,Northern Mindanao,Mindanao,2015,90.29,
@@ -149,10 +109,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 10,X,Northern Mindanao,Mindanao,2021,104.34,
 10,X,Northern Mindanao,Mindanao,2022,101.48,
 10,X,Northern Mindanao,Mindanao,2023,101.48,2023_CARRY_FORWARD
-11,XI,Davao,Mindanao,2009,97.04,
-11,XI,Davao,Mindanao,2010,94.65,
-11,XI,Davao,Mindanao,2011,92.51,
-11,XI,Davao,Mindanao,2012,90.61,
 11,XI,Davao,Mindanao,2013,92.33,
 11,XI,Davao,Mindanao,2014,93.80,
 11,XI,Davao,Mindanao,2015,96.07,
@@ -164,10 +120,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 11,XI,Davao,Mindanao,2021,104.79,
 11,XI,Davao,Mindanao,2022,99.32,
 11,XI,Davao,Mindanao,2023,99.32,2023_CARRY_FORWARD
-12,XII,SOCCSKSARGEN,Mindanao,2009,67.69,
-12,XII,SOCCSKSARGEN,Mindanao,2010,70.99,
-12,XII,SOCCSKSARGEN,Mindanao,2011,74.13,
-12,XII,SOCCSKSARGEN,Mindanao,2012,77.12,
 12,XII,SOCCSKSARGEN,Mindanao,2013,78.56,
 12,XII,SOCCSKSARGEN,Mindanao,2014,79.86,
 12,XII,SOCCSKSARGEN,Mindanao,2015,81.04,
@@ -179,10 +131,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 12,XII,SOCCSKSARGEN,Mindanao,2021,90.20,
 12,XII,SOCCSKSARGEN,Mindanao,2022,84.35,
 12,XII,SOCCSKSARGEN,Mindanao,2023,84.35,2023_CARRY_FORWARD
-13,NCR,National Capital Region,Luzon,2009,177.44,
-13,NCR,National Capital Region,Luzon,2010,176.47,
-13,NCR,National Capital Region,Luzon,2011,175.52,
-13,NCR,National Capital Region,Luzon,2012,174.61,
 13,NCR,National Capital Region,Luzon,2013,176.08,
 13,NCR,National Capital Region,Luzon,2014,177.45,
 13,NCR,National Capital Region,Luzon,2015,178.72,
@@ -194,10 +142,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 13,NCR,National Capital Region,Luzon,2021,184.56,
 13,NCR,National Capital Region,Luzon,2022,174.43,
 13,NCR,National Capital Region,Luzon,2023,174.43,2023_CARRY_FORWARD
-14,CAR,Cordillera Administrative Region,Luzon,2009,147.54,
-14,CAR,Cordillera Administrative Region,Luzon,2010,140.07,
-14,CAR,Cordillera Administrative Region,Luzon,2011,133.41,
-14,CAR,Cordillera Administrative Region,Luzon,2012,127.43,
 14,CAR,Cordillera Administrative Region,Luzon,2013,127.10,
 14,CAR,Cordillera Administrative Region,Luzon,2014,126.79,
 14,CAR,Cordillera Administrative Region,Luzon,2015,126.49,
@@ -209,10 +153,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 14,CAR,Cordillera Administrative Region,Luzon,2021,117.70,
 14,CAR,Cordillera Administrative Region,Luzon,2022,112.04,
 14,CAR,Cordillera Administrative Region,Luzon,2023,112.04,2023_CARRY_FORWARD
-15,BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,Mindanao,2009,86.02,
-15,BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,Mindanao,2010,85.09,
-15,BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,Mindanao,2011,84.23,
-15,BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,Mindanao,2012,83.43,
 15,BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,Mindanao,2013,83.45,
 15,BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,Mindanao,2014,83.46,
 15,BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,Mindanao,2015,83.48,
@@ -224,10 +164,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 15,BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,Mindanao,2021,75.87,
 15,BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,Mindanao,2022,82.88,
 15,BARMM,Bangsamoro Autonomous Region in Muslim Mindanao,Mindanao,2023,82.88,2023_CARRY_FORWARD
-16,XIII,Caraga,Mindanao,2009,68.84,
-16,XIII,Caraga,Mindanao,2010,72.77,
-16,XIII,Caraga,Mindanao,2011,79.13,CONSECUTIVE_IDENTICAL_BURDEN
-16,XIII,Caraga,Mindanao,2012,79.13,CONSECUTIVE_IDENTICAL_BURDEN
 16,XIII,Caraga,Mindanao,2013,82.74,
 16,XIII,Caraga,Mindanao,2014,86.16,
 16,XIII,Caraga,Mindanao,2015,89.40,
@@ -239,10 +175,6 @@ region_id,region_code,region_name,island_group,year,housing_burden,data_flags
 16,XIII,Caraga,Mindanao,2021,128.83,
 16,XIII,Caraga,Mindanao,2022,108.14,
 16,XIII,Caraga,Mindanao,2023,108.14,2023_CARRY_FORWARD
-17,IV-B,MIMAROPA,Luzon,2009,88.16,
-17,IV-B,MIMAROPA,Luzon,2010,87.69,
-17,IV-B,MIMAROPA,Luzon,2011,86.91,CONSECUTIVE_IDENTICAL_BURDEN
-17,IV-B,MIMAROPA,Luzon,2012,86.91,CONSECUTIVE_IDENTICAL_BURDEN
 17,IV-B,MIMAROPA,Luzon,2013,85.45,
 17,IV-B,MIMAROPA,Luzon,2014,94.20,MIMAROPA_2014_SPIKE
 17,IV-B,MIMAROPA,Luzon,2015,83.10,

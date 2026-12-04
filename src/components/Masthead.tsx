@@ -7,7 +7,6 @@ import type { SectionId, UrlAppState } from '../lib/router';
 interface MastheadProps {
   state: UrlAppState;
   onSelectSection: (section: SectionId) => void;
-  onToggleNcr: (excludeNcr: boolean) => void;
 }
 
 const SECTION_LINKS: Array<{ id: SectionId; label: string }> = [
@@ -20,7 +19,7 @@ const SECTION_LINKS: Array<{ id: SectionId; label: string }> = [
   { id: 'method', label: 'Method' },
 ];
 
-export function Masthead({ state, onSelectSection, onToggleNcr }: MastheadProps): ReactNode {
+export function Masthead({ state, onSelectSection }: MastheadProps): ReactNode {
   const selectedRegion = getRegionMeta(state.regionId);
   const [visibleSection, setVisibleSection] = useState<SectionId>(state.section);
 
@@ -61,7 +60,6 @@ export function Masthead({ state, onSelectSection, onToggleNcr }: MastheadProps)
           behavior: prefersReduced ? 'auto' : 'smooth',
           block: 'start',
         });
-        // Move focus to the section heading for screen-reader & keyboard orientation
         const heading = target.querySelector<HTMLElement>('h1, h2');
         if (heading) {
           if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
@@ -85,7 +83,7 @@ export function Masthead({ state, onSelectSection, onToggleNcr }: MastheadProps)
             aria-label={`${thesisConfig.meta.siteShortTitle} — Top`}
           >
             <span className="brand-mark-title">{thesisConfig.meta.siteShortTitle}</span>
-            <span className="brand-mark-years">2009–2023</span>
+            <span className="brand-mark-years">2013–2023</span>
           </a>
 
           <nav aria-label="Primary sections">
@@ -105,55 +103,8 @@ export function Masthead({ state, onSelectSection, onToggleNcr }: MastheadProps)
             </ul>
           </nav>
 
-          {/* Active NCR filter indicator always visible inside sticky bar */}
-          <button
-            type="button"
-            className="sticky-filter-pill"
-            aria-pressed={state.excludeNcr}
-            title="Toggle between All 17 regions and Without NCR"
-            onClick={() => onToggleNcr(!state.excludeNcr)}
-          >
-            <span
-              className="sticky-filter-dot"
-              style={{
-                backgroundColor: state.excludeNcr ? 'var(--accent-vermilion)' : 'var(--ink-primary)',
-              }}
-              aria-hidden="true"
-            />
-            <span>{state.excludeNcr ? 'Without NCR' : 'All 17 regions'}</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Analytical Control Strip */}
-      <div className="control-ribbon" role="region" aria-label="Global analytical controls">
-        <div className="container control-ribbon-inner">
-          <div className="control-group">
-            <span className="control-label" id="ncr-switch-label">
-              NCR filter
-            </span>
-            <div className="segmented" role="group" aria-labelledby="ncr-switch-label">
-              <button
-                type="button"
-                className="segmented-btn"
-                aria-pressed={!state.excludeNcr}
-                onClick={() => onToggleNcr(false)}
-              >
-                All 17 regions
-              </button>
-              <button
-                type="button"
-                className="segmented-btn"
-                aria-pressed={state.excludeNcr}
-                onClick={() => onToggleNcr(true)}
-              >
-                Without NCR (16)
-              </button>
-            </div>
-          </div>
-
           <div className="control-group" aria-label="Active selection summary">
-            <span className="status-pill" title="Active year">
+            <span className="status-pill" title="Active study year">
               Year: <strong className="num">{state.year}</strong>
             </span>
             <span className="status-pill" title="Selected region">
@@ -161,7 +112,7 @@ export function Masthead({ state, onSelectSection, onToggleNcr }: MastheadProps)
             </span>
           </div>
         </div>
-      </div>
+      </header>
     </>
   );
 }

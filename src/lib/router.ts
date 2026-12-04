@@ -24,7 +24,6 @@ export interface UrlAppState {
   scatterCovariate: Exclude<MetricKey, 'housingBurden'>;
   scatterScale: ScatterScale;
   scatterScope: ScatterScope;
-  excludeNcr: boolean;
   cartogramMode: CartogramMode;
   deltaFrom: BurdenYear;
   deltaTo: BurdenYear;
@@ -46,18 +45,15 @@ const VALID_METRICS: ReadonlySet<string> = new Set([
   'housingBurden',
   'grdpPerCapita',
   'realGrdp',
-  'inflation',
   'population',
 ]);
 
 const VALID_COVARIATES: ReadonlySet<string> = new Set([
   'grdpPerCapita',
   'realGrdp',
-  'inflation',
   'population',
 ]);
 
-const VALID_BURDEN_YEARS: ReadonlySet<number> = new Set(housingDataset.metadata.burdenYears);
 const VALID_PANEL_YEARS: ReadonlySet<number> = new Set(housingDataset.metadata.panelYears);
 
 function parseSection(params: URLSearchParams): SectionId {
@@ -68,10 +64,10 @@ function parseSection(params: URLSearchParams): SectionId {
   return 'overview';
 }
 
-function parseBurdenYear(raw: string | null, fallback: BurdenYear): BurdenYear {
+function parseStudyYear(raw: string | null, fallback: PanelYear): PanelYear {
   if (!raw) return fallback;
   const num = Number(raw);
-  return VALID_BURDEN_YEARS.has(num) ? (num as BurdenYear) : fallback;
+  return VALID_PANEL_YEARS.has(num) ? (num as PanelYear) : fallback;
 }
 
 function parseScatterScope(raw: string | null): ScatterScope {
@@ -87,7 +83,7 @@ function parseRegionId(raw: string | null, fallback: RegionId): RegionId {
 }
 
 function parseCompareRegions(raw: string | null): RegionId[] {
-  if (raw === null) return [13, 16, 14];
+  if (raw === null) return [13, 2, 14];
   if (raw.trim() === '') return [];
   const parsed = raw
     .split(',')
@@ -100,7 +96,7 @@ export function readStateFromLocation(): UrlAppState {
   const params = new URLSearchParams(window.location.search);
 
   const section = parseSection(params);
-  const year = parseBurdenYear(params.get('year'), 2023);
+  const year = parseStudyYear(params.get('year'), 2023);
   const regionId = parseRegionId(params.get('region'), 13);
   const metricRaw = params.get('indicator') ?? params.get('metric');
   const metric: MetricKey =
@@ -112,10 +108,9 @@ export function readStateFromLocation(): UrlAppState {
       : 'realGrdp';
   const scatterScale: ScatterScale = params.get('scale') === 'log' ? 'log' : 'linear';
   const scatterScope = parseScatterScope(params.get('scope'));
-  const excludeNcr = params.get('filter') === 'no-ncr' || params.get('ncr') === 'out';
   const cartogramMode: CartogramMode = params.get('mode') === 'delta' ? 'delta' : 'level';
-  const deltaFrom = parseBurdenYear(params.get('from'), 2009);
-  const deltaTo = parseBurdenYear(params.get('to'), 2023);
+  const deltaFrom = parseStudyYear(params.get('from'), 2013);
+  const deltaTo = parseStudyYear(params.get('to'), 2023);
   const deltaUnit: DeltaUnit = params.get('unit') === 'pts' ? 'pts' : 'pct';
   const compareRegions = parseCompareRegions(params.get('compare'));
 
@@ -127,7 +122,6 @@ export function readStateFromLocation(): UrlAppState {
     scatterCovariate,
     scatterScale,
     scatterScope,
-    excludeNcr,
     cartogramMode,
     deltaFrom,
     deltaTo,
@@ -155,9 +149,6 @@ export function serializeStateToUrl(state: UrlAppState): string {
   if (state.scatterScope !== 'pooled') {
     params.set('scope', String(state.scatterScope));
   }
-  if (state.excludeNcr) {
-    params.set('filter', 'no-ncr');
-  }
   if (state.cartogramMode === 'delta') {
     params.set('mode', 'delta');
     params.set('from', String(state.deltaFrom));
@@ -167,7 +158,7 @@ export function serializeStateToUrl(state: UrlAppState): string {
     }
   }
   const compareStr = state.compareRegions.join(',');
-  if (compareStr !== '13,16,14') {
+  if (compareStr !== '13,2,14') {
     params.set('compare', compareStr);
   }
   const qs = params.toString();
@@ -180,7 +171,6 @@ export function useAppRouter(): {
 } {
   const [state, setState] = useState<UrlAppState>(() => readStateFromLocation());
 
-  // Restore section scroll on initial load if ?section= or #hash is present
   useEffect(() => {
     if (state.section !== 'overview') {
       const target = document.getElementById(state.section);
@@ -190,11 +180,9 @@ export function useAppRouter(): {
         });
       }
     }
-    // Run once on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Browser Back / Forward restores full URL state and scrolls to target section
   useEffect(() => {
     const onPopState = (): void => {
       const restored = readStateFromLocation();

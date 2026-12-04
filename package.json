@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Interactive companion website for thesis on regional housing burden in the Philippines (2009–2023).",
+  "description": "Interactive companion website for thesis on regional housing burden in the Philippines (2013–2023).",
   "scripts": {
     "build:data": "tsx scripts/build-data.ts",
     "dev": "vite",

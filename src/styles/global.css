@@ -870,21 +870,32 @@ h3[tabindex] {
   color: var(--ink-muted);
 }
 
-/* Interactive SVG tile & dot focus states */
-.carto-tile-group,
+/* Interactive SVG region, NCR inset & dot focus states */
+.geo-region-group,
+.geo-ncr-inset,
 .dot-btn-group {
   cursor: pointer;
 }
 
-.carto-tile-group:focus,
+.geo-region-group:focus,
+.geo-ncr-inset:focus,
 .dot-btn-group:focus {
   outline: none;
 }
 
-.carto-tile-group:focus-visible .carto-tile-focus {
+.geo-region-group:focus-visible .geo-region-path {
+  stroke: var(--focus-ring);
+  stroke-width: 2.8;
+}
+
+.geo-ncr-inset:focus-visible .ncr-inset-focus {
   stroke: var(--focus-ring);
   stroke-width: 3;
   opacity: 1;
+}
+
+.geo-region-path {
+  transition: fill var(--transition-data), stroke-width var(--transition-fast);
 }
 
 .dot-btn-group:focus-visible .dot-focus-ring,
@@ -1027,10 +1038,10 @@ h3[tabindex] {
   margin-top: 0.4rem;
 }
 
-/* Explorer 2x2 covariate grid */
+/* Explorer 3-panel covariate grid (GRDP per Capita, Real GRDP, Total Population) */
 .explorer-covariates-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.25rem;
   margin-top: 1.2rem;
 }

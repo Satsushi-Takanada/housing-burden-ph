@@ -3,12 +3,16 @@
  * ---------------------------------------------------------------------------
  * Source of truth: `./All Data for Housing Burden.xlsx` ONLY.
  *
- * Reads the Excel workbook in Node.js (never in the browser), validates exact
- * dimensions and cross-sheet consistency, runs all workbook data-quality checks,
- * and outputs:
+ * Study scope: Balanced 2013–2023 panel across all 17 Philippine regions
+ * (11 years × 17 regions = 187 region-years per variable) for the 4 active
+ * study variables: Housing Burden, GRDP per capita, Real GRDP, and Total Population.
+ * Regional Inflation (statistically insignificant in the study) and 2009–2012
+ * pre-panel Housing Burden rows are explicitly excluded and logged in DATA_NOTES.md.
+ *
+ * Outputs:
  *   1. `src/data/housingData.json`         (typed front-end bundle)
- *   2. `DATA_NOTES.md`                     (auto-generated audit & cell-level log)
- *   3. `public/data/housing-burden-2009-2023.csv`
+ *   2. `DATA_NOTES.md`                     (auto-generated audit & provenance log)
+ *   3. `public/data/housing-burden-2013-2023.csv`
  *   4. `public/data/panel-dataset-2013-2023.csv`
  *   5. `public/data/housing-burden-cleaned.json`
  *
@@ -16,12 +20,11 @@
  */
 
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import ExcelJS from 'exceljs';
 import type {
   AuditSummary,
-  BurdenYear,
   CellDiscrepancy,
   CorrelationStat,
   DataFlag,
@@ -42,9 +45,10 @@ const JSON_OUT_PATH = path.resolve(process.cwd(), 'src/data/housingData.json');
 const DATA_NOTES_PATH = path.resolve(process.cwd(), 'DATA_NOTES.md');
 const PUBLIC_DATA_DIR = path.resolve(process.cwd(), 'public/data');
 
-const BURDEN_YEARS: BurdenYear[] = [
-  2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023,
-];
+const BOUNDARY_SOURCE =
+  'faeldon/philippines-json-maps (release 2023-4q, lowres country.0.001.json), derived from NAMRIA & PSA via UN OCHA Philippines COD-AB';
+const BOUNDARY_LICENSE =
+  'MIT License (faeldon/philippines-json-maps) / CC BY-IGO (NAMRIA & PSA via UN OCHA COD-AB)';
 
 const PANEL_YEARS: PanelYear[] = [
   2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023,
@@ -52,32 +56,27 @@ const PANEL_YEARS: PanelYear[] = [
 
 const REGION_IDS: RegionId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 
-/**
- * Hand-authored schematic 17-region tile cartogram layout (4 cols x 7 rows).
- * Visual layout geometry only — never an external geographic dataset.
- * FIES Region IDs (1–17) match the workbook `Dictionary` sheet.
- */
 const REGION_STATIC_META: Record<
   RegionId,
   Omit<RegionMeta, 'id' | 'name' | 'officialName'>
 > = {
-  1: { code: 'I', shortName: 'Ilocos', islandGroup: 'Luzon', tile: { row: 0, col: 0 } },
-  2: { code: 'II', shortName: 'Cagayan Valley', islandGroup: 'Luzon', tile: { row: 0, col: 2 } },
-  3: { code: 'III', shortName: 'Central Luzon', islandGroup: 'Luzon', tile: { row: 1, col: 1 } },
-  4: { code: 'IV-A', shortName: 'CALABARZON', islandGroup: 'Luzon', tile: { row: 2, col: 1 } },
-  5: { code: 'V', shortName: 'Bicol', islandGroup: 'Luzon', tile: { row: 3, col: 2 } },
-  6: { code: 'VI', shortName: 'W. Visayas', islandGroup: 'Visayas', tile: { row: 4, col: 1 } },
-  7: { code: 'VII', shortName: 'C. Visayas', islandGroup: 'Visayas', tile: { row: 4, col: 2 } },
-  8: { code: 'VIII', shortName: 'E. Visayas', islandGroup: 'Visayas', tile: { row: 4, col: 3 } },
-  9: { code: 'IX', shortName: 'Zamboanga', islandGroup: 'Mindanao', tile: { row: 5, col: 1 } },
-  10: { code: 'X', shortName: 'N. Mindanao', islandGroup: 'Mindanao', tile: { row: 5, col: 2 } },
-  11: { code: 'XI', shortName: 'Davao', islandGroup: 'Mindanao', tile: { row: 6, col: 3 } },
-  12: { code: 'XII', shortName: 'SOCCSKSARGEN', islandGroup: 'Mindanao', tile: { row: 6, col: 2 } },
-  13: { code: 'NCR', shortName: 'NCR', islandGroup: 'Luzon', tile: { row: 2, col: 0 } },
-  14: { code: 'CAR', shortName: 'CAR', islandGroup: 'Luzon', tile: { row: 0, col: 1 } },
-  15: { code: 'BARMM', shortName: 'BARMM', islandGroup: 'Mindanao', tile: { row: 6, col: 1 } },
-  16: { code: 'XIII', shortName: 'Caraga', islandGroup: 'Mindanao', tile: { row: 5, col: 3 } },
-  17: { code: 'IV-B', shortName: 'MIMAROPA', islandGroup: 'Luzon', tile: { row: 3, col: 0 } },
+  1: { code: 'I', shortName: 'Ilocos', islandGroup: 'Luzon' },
+  2: { code: 'II', shortName: 'Cagayan Valley', islandGroup: 'Luzon' },
+  3: { code: 'III', shortName: 'Central Luzon', islandGroup: 'Luzon' },
+  4: { code: 'IV-A', shortName: 'CALABARZON', islandGroup: 'Luzon' },
+  5: { code: 'V', shortName: 'Bicol', islandGroup: 'Luzon' },
+  6: { code: 'VI', shortName: 'W. Visayas', islandGroup: 'Visayas' },
+  7: { code: 'VII', shortName: 'C. Visayas', islandGroup: 'Visayas' },
+  8: { code: 'VIII', shortName: 'E. Visayas', islandGroup: 'Visayas' },
+  9: { code: 'IX', shortName: 'Zamboanga', islandGroup: 'Mindanao' },
+  10: { code: 'X', shortName: 'N. Mindanao', islandGroup: 'Mindanao' },
+  11: { code: 'XI', shortName: 'Davao', islandGroup: 'Mindanao' },
+  12: { code: 'XII', shortName: 'SOCCSKSARGEN', islandGroup: 'Mindanao' },
+  13: { code: 'NCR', shortName: 'NCR', islandGroup: 'Luzon' },
+  14: { code: 'CAR', shortName: 'CAR', islandGroup: 'Luzon' },
+  15: { code: 'BARMM', shortName: 'BARMM', islandGroup: 'Mindanao' },
+  16: { code: 'XIII', shortName: 'Caraga', islandGroup: 'Mindanao' },
+  17: { code: 'IV-B', shortName: 'MIMAROPA', islandGroup: 'Luzon' },
 };
 
 const ISLAND_SHEET_NAME_TO_ID: Record<string, RegionId> = {
@@ -196,7 +195,7 @@ function computePearson(xs: number[], ys: number[]): number {
 function extractWideMatrix(
   sheet: ExcelJS.Worksheet,
   startRow: number,
-  expectedYears: readonly number[],
+  expectedYears: readonly PanelYear[],
   tableLabel: string
 ): Record<number, Record<RegionId, number>> {
   const result: Record<number, Record<RegionId, number>> = {};
@@ -231,7 +230,6 @@ function buildRegionsFromDictionary(dictSheet: ExcelJS.Worksheet): RegionMeta[] 
   const officialById = new Map<RegionId, string>();
   const cleanById = new Map<RegionId, string>();
 
-  // Rows 4..20 hold full official FIES labels (col C) and FIES IDs (col D)
   for (let r = 4; r <= 20; r += 1) {
     const rawName = cellToString(dictSheet.getCell(r, 3).value).replace(/\s+/g, ' ');
     const idNum = cellToNumber(dictSheet.getCell(r, 4).value, `Dictionary!D${r}`);
@@ -239,12 +237,10 @@ function buildRegionsFromDictionary(dictSheet: ExcelJS.Worksheet): RegionMeta[] 
       Number.isInteger(idNum) && idNum >= 1 && idNum <= 17,
       `Invalid FIES ID ${idNum} at Dictionary!D${r}`
     );
-    // Normalize minor hyphen spacing typo "Region V- Bicol" -> "Region V - Bicol"
     const normalizedOfficial = rawName.replace('Region V- Bicol', 'Region V - Bicol');
     officialById.set(idNum as RegionId, normalizedOfficial);
   }
 
-  // Rows 22..38 hold concise canonical names (col C) and FIES IDs (col D)
   for (let r = 22; r <= 38; r += 1) {
     const rawName = cellToString(dictSheet.getCell(r, 3).value).replace(/\s+/g, ' ');
     const idNum = cellToNumber(dictSheet.getCell(r, 4).value, `Dictionary!D${r}`);
@@ -270,47 +266,42 @@ function buildRegionsFromDictionary(dictSheet: ExcelJS.Worksheet): RegionMeta[] 
       name,
       officialName,
       islandGroup: staticMeta.islandGroup,
-      tile: staticMeta.tile,
     };
   });
 }
 
 function computeMetricAggregates(
-  years: readonly number[],
-  getValue: (year: number, rid: RegionId) => number | null
+  years: readonly PanelYear[],
+  getValue: (year: PanelYear, rid: RegionId) => number | null
 ): MetricAggregates {
-  const buildForSubset = (rids: readonly RegionId[]): YearAggregate[] =>
-    years.map((year) => {
-      const pairs: Array<{ regionId: RegionId; value: number }> = [];
-      for (const rid of rids) {
-        const val = getValue(year, rid);
-        if (val !== null) {
-          pairs.push({ regionId: rid, value: val });
-        }
+  const allValid: YearAggregate[] = years.map((year) => {
+    const pairs: Array<{ regionId: RegionId; value: number }> = [];
+    for (const rid of REGION_IDS) {
+      const val = getValue(year, rid);
+      if (val !== null) {
+        pairs.push({ regionId: rid, value: val });
       }
-      assertCondition(pairs.length > 0, `No valid values for year ${year}`);
-      const values = pairs.map((p) => p.value);
-      let minPair = pairs[0];
-      let maxPair = pairs[0];
-      assertCondition(minPair !== undefined && maxPair !== undefined, 'Empty pairs');
-      for (const p of pairs) {
-        if (p.value < minPair.value) minPair = p;
-        if (p.value > maxPair.value) maxPair = p;
-      }
-      return {
-        year,
-        simpleMean: roundTo(computeMean(values), 4),
-        median: roundTo(computeMedian(values), 4),
-        min: minPair,
-        max: maxPair,
-        n: pairs.length,
-      };
-    });
+    }
+    assertCondition(pairs.length > 0, `No valid values for year ${year}`);
+    const values = pairs.map((p) => p.value);
+    let minPair = pairs[0];
+    let maxPair = pairs[0];
+    assertCondition(minPair !== undefined && maxPair !== undefined, 'Empty pairs');
+    for (const p of pairs) {
+      if (p.value < minPair.value) minPair = p;
+      if (p.value > maxPair.value) maxPair = p;
+    }
+    return {
+      year,
+      simpleMean: roundTo(computeMean(values), 4),
+      median: roundTo(computeMedian(values), 4),
+      min: minPair,
+      max: maxPair,
+      n: pairs.length,
+    };
+  });
 
-  return {
-    allValid: buildForSubset(REGION_IDS),
-    exclNcr: buildForSubset(REGION_IDS.filter((id) => id !== 13)),
-  };
+  return { allValid };
 }
 
 function escapeCsvField(value: string | number | null): string {
@@ -322,26 +313,19 @@ function escapeCsvField(value: string | number | null): string {
   return str;
 }
 
-function getCellFlags(metric: MetricKey | 'panel', rid: RegionId, year: number): string[] {
+function getCellFlags(metric: MetricKey | 'panel', rid: RegionId, year: PanelYear): string[] {
   const tags: string[] = [];
   if (metric === 'housingBurden' || metric === 'panel') {
     if (year === 2023) tags.push('2023_CARRY_FORWARD');
     if (rid === 1 && (year === 2020 || year === 2021)) tags.push('ILOCOS_BURDEN_REPEAT_18_19');
     if (rid === 17 && year === 2014) tags.push('MIMAROPA_2014_SPIKE');
-    if (rid === 16 && (year === 2011 || year === 2012 || year === 2016 || year === 2017)) {
-      tags.push('CONSECUTIVE_IDENTICAL_BURDEN');
-    }
-    if (rid === 17 && (year === 2011 || year === 2012 || year === 2016 || year === 2017)) {
-      tags.push('CONSECUTIVE_IDENTICAL_BURDEN');
-    }
-    if (rid === 15 && (year === 2016 || year === 2017)) {
+    if ((rid === 15 || rid === 16 || rid === 17) && (year === 2016 || year === 2017)) {
       tags.push('CONSECUTIVE_IDENTICAL_BURDEN');
     }
   }
   if (metric === 'panel') {
     if (rid === 1) tags.push('ILOCOS_GRDPPC_EXCLUDED_PLACEHOLDER');
     if (rid === 6 || rid === 7) tags.push('POP_NIR_BOUNDARY_MISMATCH');
-    if (rid === 13 && year === 2015) tags.push('NEGATIVE_INFLATION_VALUE');
   }
   return tags;
 }
@@ -357,45 +341,56 @@ function generateDataNotesMarkdown(dataset: HousingDataset): string {
   const { metadata, audit, flags } = dataset;
   const lines: string[] = [];
 
-  lines.push('# DATA_NOTES — Workbook Extraction, Audit Log & Limitations');
+  lines.push('# DATA_NOTES — Workbook Extraction, Boundary Provenance & Audit Log');
   lines.push('');
   lines.push('> Auto-generated by `scripts/build-data.ts` directly from `All Data for Housing Burden.xlsx`.');
   lines.push('> Do not edit by hand; rerun `npm run build:data` whenever the source workbook is updated.');
   lines.push('');
-  lines.push('## 1. Provenance & Dimension Verification');
+  lines.push('## 1. Provenance & Dimension Verification (2013–2023 Balanced Panel)');
   lines.push('');
   lines.push(`- **Source workbook**: \`${metadata.sourceWorkbook}\``);
   lines.push(`- **SHA-256 checksum**: \`${metadata.workbookSha256}\``);
   lines.push(`- **Build timestamp (UTC)**: \`${metadata.generatedAt}\``);
+  lines.push(`- **Active study period**: **2013–2023** (11 years × 17 regions = 187 region-years per variable)`);
   lines.push(`- **Sheets inspected (${audit.sheetNames.length})**: ${audit.sheetNames.map((s) => `\`${s}\``).join(', ')}`);
   lines.push(`- **Dimensions verified**: **${audit.dimensionsVerified ? 'PASS' : 'FAIL'}**`);
   lines.push('');
-  lines.push('| Primary Dataset | Workbook Sheet & Range | Years | Dimensions | Cell Count |');
+  lines.push('| Active Variable | Workbook Sheet & Range | Years | Dimensions | Cell Count |');
   lines.push('| --- | --- | --- | --- | ---: |');
-  lines.push(`| Housing Burden | \`With GRDP per capita\`, Table 1 (rows 3–17, cols B–R) | 2009–2023 | 17 × 15 | ${audit.primaryCellCounts.housingBurden} |`);
+  lines.push(`| Housing Burden | \`With GRDP per capita\`, Table 1 (rows 7–17, cols B–R) | 2013–2023 | 17 × 11 | ${audit.primaryCellCounts.housingBurden} |`);
   lines.push(`| GRDP per capita | \`With GRDP per capita\`, Table 2 (rows 20–30, cols B–R) | 2013–2023 | 17 × 11 | ${audit.primaryCellCounts.grdpPerCapita} |`);
   lines.push(`| Real GRDP | \`With Real GRDP\`, Table 2 (rows 20–30, cols B–R) | 2013–2023 | 17 × 11 | ${audit.primaryCellCounts.realGrdp} |`);
-  lines.push(`| Regional Inflation | \`inflation rate\` (rows 2–12, cols B–R) | 2013–2023 | 17 × 11 | ${audit.primaryCellCounts.inflation} |`);
   lines.push(`| Total Population | \`With GRDP per capita\`, rows 47–57, cols B–R | 2013–2023 | 17 × 11 | ${audit.primaryCellCounts.population} |`);
-  lines.push(`| **Total Primary Cells** | — | — | — | **${audit.primaryCellCounts.total}** |`);
+  lines.push(`| **Total Active Cells** | — | 2013–2023 | 4 × 187 | **${audit.primaryCellCounts.total}** |`);
   lines.push('');
-  lines.push('- **National aggregates**: Strictly the **unweighted simple mean** of valid regions (`n = 17`; `n = 16` for GRDP per capita excluding Ilocos; `n = 16` or `n = 15` when excluding NCR). Never population-weighted.');
-  lines.push('- **Zero external data**: No external datasets, interpolations, or imputations were added by the build pipeline.');
+  lines.push('- **National aggregates**: Strictly the **unweighted simple mean** across all valid regions (`n = 17`; `n = 16` for GRDP per capita excluding Region I). Never population-weighted.');
+  lines.push('- **Zero external statistical imputation**: All numerical observations come solely from `All Data for Housing Burden.xlsx`.');
   lines.push('');
 
-  lines.push('## 2. Explicitly Excluded Sheets, Tables & Scratch Cells');
+  lines.push('## 2. Geographic Boundary Dataset (Figure 2 Choropleth Map)');
+  lines.push('');
+  lines.push('- **Bundled file**: `src/data/phRegions17.geo.json` (locally bundled GeoJSON; never fetched from an external API at runtime).');
+  lines.push(`- **Boundary source**: ${metadata.boundarySource}`);
+  lines.push('- **Release URL**: `https://github.com/faeldon/philippines-json-maps/releases/tag/2023-4q`');
+  lines.push('- **Upstream COD-AB URL**: `https://data.humdata.org/dataset/cod-ab-phl`');
+  lines.push(`- **License**: ${metadata.boundaryLicense}`);
+  lines.push('- **Regional alignment**: Uses the pre-NIR 17-region PSGC `2023-4q` vintage matching all 17 FIES Region IDs (`1–17`: Regions I–XIII, NCR, CAR, BARMM, MIMAROPA; Negros Occidental in Region VI, Negros Oriental and Siquijor in Region VII). PSGC `1900000000` (BARMM) maps to FIES ID `15`. Coordinates are rounded to 3 decimals (4 decimals for NCR) while retaining Mapshaper shared-border topology.');
+  lines.push('');
+
+  lines.push('## 3. Explicitly Excluded Variables, Periods, Sheets & Scratch Cells');
   lines.push('');
   lines.push('| Item | Location | Reason for Exclusion |');
   lines.push('| --- | --- | --- |');
+  lines.push('| Regional Inflation (`inflation rate`) | `inflation rate` (rows 2–12), `With GRDP per capita` (rows 33–43), `With Real GRDP` (rows 33–43) | **Omitted from the website and active exports**: statistically insignificant in the study and excluded from the final four-variable specification. |');
+  lines.push('| Pre-panel Housing Burden rows (2009–2012) | `With GRDP per capita`, Table 1 (rows 3–6) | **Omitted from the website and active exports**: standardized all variables to the balanced `2013–2023` study window (11 years × 17 regions = 187 observations per variable). |');
   lines.push('| Negros Island Region (`NIR`) | `Sheet12!A14:L14` (`4,420,305`–`4,868,793`), blank `With GRDP per capita!A98` | Not one of the 17 FIES regions and has no housing burden series. |');
   lines.push(`| Corrupted Population Table | \`With Real GRDP\`, rows 45–56 | Corrupted: 2017 drops by >40% (~50%) across **${audit.corruptedRealGrdpPopulation.regionsWith2017DropOver40Pct} of 17** regions, and Eastern Visayas duplicates Zamboanga Peninsula across all 11 years (**${audit.corruptedRealGrdpPopulation.easternVisayasEqualsZamboangaAllYears ? 'verified' : 'not reproduced'}**). |`);
-  lines.push('| Scratch ratio cell `B31` | `With GRDP per capita!B31` (`=MEDIAN(B3:R3)/N3`, `0.5168`) | Scratch ratio of 2009 median burden to NCR 2009 burden; ignored. |');
-  lines.push('| `PG` and `GEH EXP` columns | `With Real GRDP`, rows 60–71 | Undefined until confirmed by the thesis author; omitted from UI. |');
-  lines.push('| Population growth-rate table | `With GRDP per capita`, rows 60–78 | Undefined until confirmed by the author (also contains duplicate `2020-2024` column headers and numeric text strings); omitted from UI. |');
-  lines.push('| Stray annotations & scratch tables | `PerzStat format` cols R–Z (`Carl`, `Jereck`, `Janna`, draft labels), `Heatmaps 1.0` rows 26–29, empty `TOTAL POP`, rounded thousands in `Heatmap totalpop 3.0` | Cross-check / scratch artifacts only; never used as data or confirmed definitions. |');
+  lines.push('| `PG` and `GEH EXP` columns | `With Real GRDP`, rows 60–71 | Undefined scratch columns omitted from active dataset. |');
+  lines.push('| Population growth-rate table | `With GRDP per capita`, rows 60–78 | Undefined scratch table with duplicate headers and numeric text strings; omitted from active dataset. |');
+  lines.push('| Stray annotations & scratch tables | `PerzStat format` cols R–Z, `Heatmaps 1.0` rows 26–29, empty `TOTAL POP`, rounded thousands in `Heatmap totalpop 3.0` | Cross-check / scratch artifacts only. |');
   lines.push('');
 
-  lines.push('## 3. Data Quality Flags Surfaced in the Application (Flags 1–11)');
+  lines.push('## 4. Active Data Quality Notes & Flags (2013–2023)');
   lines.push('');
   for (const flag of flags) {
     lines.push(`### ${flag.id.toUpperCase()} — ${flag.title} (\`${flag.badge}\`)`);
@@ -405,16 +400,16 @@ function generateDataNotesMarkdown(dataset: HousingDataset): string {
     lines.push('');
   }
 
-  lines.push('## 4. Additional Workbook Audit Notes (Logged Here Only, No Extra UI Badge)');
+  lines.push('## 5. Additional Workbook Audit Notes');
   lines.push('');
   lines.push(
-    `- **Ilocos Region 2016 non-monotonic dip**: Inside the 2015–2018 FIES window, Ilocos is the only region that reverses direction (${audit.additionalAuditNotes.ilocos2016NonMonotonicSequence.join(' → ')}). Logged for transparency; no extra UI flag badge added per author instruction.`
+    `- **Ilocos Region 2016 non-monotonic dip**: Inside the 2015–2018 FIES window, Ilocos reverses direction (${audit.additionalAuditNotes.ilocos2016NonMonotonicSequence.join(' → ')}).`
   );
   lines.push(
-    `- **Cross-check sheet \`MINDANAO\` errors**: (a) The "Caraga" population column (\`MINDANAO!G18:G28\`) actually contains **CAR's** population across all 11 years (**${audit.mindanaoSheetErrors.caragaPopEqualsCarPopAllYears ? 'verified' : 'no'}**); (b) cell \`${audit.mindanaoSheetErrors.brokenFormulaCell ?? 'none'}\` contains a broken formula (\`${audit.mindanaoSheetErrors.brokenFormulaText ?? 'none'}\` → \`#NAME?\`). Primary data is unaffected because \`MINDANAO\` is cross-check only.`
+    `- **Cross-check sheet \`MINDANAO\` errors**: (a) The "Caraga" population column (\`MINDANAO!G18:G28\`) contains **CAR's** population across all 11 years (**${audit.mindanaoSheetErrors.caragaPopEqualsCarPopAllYears ? 'verified' : 'no'}**); (b) cell \`${audit.mindanaoSheetErrors.brokenFormulaCell ?? 'none'}\` contains a broken formula (\`${audit.mindanaoSheetErrors.brokenFormulaText ?? 'none'}\` → \`#NAME?\`). Primary data is unaffected because \`MINDANAO\` is cross-check only.`
   );
   lines.push(
-    `- **Bicol Region 2020–2023 population decline**: Bicol is the only region whose interpolated population declines after 2020 (change of **${audit.additionalAuditNotes.bicol2020To2023PopChange.toLocaleString('en-US')}** persons from 2020 to 2023, consistent with the \`-0.07\` rate in the omitted growth-rate table).`
+    `- **Bicol Region 2020–2023 population decline**: Bicol is the only region whose interpolated population declines after 2020 (change of **${audit.additionalAuditNotes.bicol2020To2023PopChange.toLocaleString('en-US')}** persons from 2020 to 2023).`
   );
   lines.push('- **Quantitative NIR boundary gap in 2018 Population**: Comparing implied pre-NIR 2018 population (`(Real GRDP / GRDP per capita) × 1,000`) against the post-NIR workbook Population table:');
   lines.push('');
@@ -431,18 +426,15 @@ function generateDataNotesMarkdown(dataset: HousingDataset): string {
   );
   lines.push('');
 
-  lines.push('## 5. Cross-Sheet Consistency Audit');
+  lines.push('## 6. Cross-Sheet Consistency Audit (2013–2023 Active Variables)');
   lines.push('');
-  lines.push(`- \`With Real GRDP\` Housing Burden vs. primary: **${audit.crossSheetDiscrepancies.withRealGrdpHousingBurdenDiffCount}** discrepancies.`);
-  lines.push(`- \`With GRDP per capita\` Inflation vs. \`inflation rate\`: **${audit.crossSheetDiscrepancies.mainInflationDiffCount}** discrepancies.`);
-  lines.push(`- \`With Real GRDP\` Inflation vs. \`inflation rate\`: **${audit.crossSheetDiscrepancies.withRealGrdpInflationDiffCount}** discrepancies.`);
-  lines.push(`- \`PerzStat format\` (all 4 variables, 187 × 4 = 748 cells) vs. primary: **${audit.crossSheetDiscrepancies.perzStatDiffCount}** discrepancies.`);
+  lines.push(`- \`With Real GRDP\` Housing Burden (2013–2023) vs. primary: **${audit.crossSheetDiscrepancies.withRealGrdpHousingBurdenDiffCount}** discrepancies.`);
+  lines.push(`- \`PerzStat format\` (Housing Burden, GRDP per capita, Population; 187 × 3 = 561 active cells) vs. primary: **${audit.crossSheetDiscrepancies.perzStatDiffCount}** discrepancies.`);
   lines.push(`- \`LUZON\` / \`VISAYAS\` / \`MINDANAO\` Housing Burden vs. primary: **${audit.crossSheetDiscrepancies.islandSheetsHousingBurden.length}** rounded whole-number cells across **${new Set(audit.crossSheetDiscrepancies.islandSheetsHousingBurden.map((d) => d.regionId)).size}** regions.`);
-  lines.push(`- \`Sheet13\` Housing Burden vs. primary: **${audit.crossSheetDiscrepancies.sheet13HousingBurden.length}** rounded whole-number cells across **${new Set(audit.crossSheetDiscrepancies.sheet13HousingBurden.map((d) => d.regionId)).size}** regions (identical cell set to island sheets).`);
-  lines.push(`- \`Sheet13\` Inflation vs. \`inflation rate\`: **${audit.crossSheetDiscrepancies.sheet13Inflation.length}** rounded whole-number cells.`);
+  lines.push(`- \`Sheet13\` Housing Burden vs. primary: **${audit.crossSheetDiscrepancies.sheet13HousingBurden.length}** rounded whole-number cells across **${new Set(audit.crossSheetDiscrepancies.sheet13HousingBurden.map((d) => d.regionId)).size}** regions.`);
   lines.push('');
 
-  lines.push('### 5.1 Cell-Level Log: `LUZON` / `VISAYAS` / `MINDANAO` Housing Burden Rounding Discrepancies (36 Cells)');
+  lines.push('### 6.1 Cell-Level Log: `LUZON` / `VISAYAS` / `MINDANAO` Housing Burden Rounding Discrepancies');
   lines.push('');
   lines.push('| Cross-Check Sheet | Year | FIES ID | Region | Sheet Value | Primary Value | Difference |');
   lines.push('| --- | ---: | ---: | --- | ---: | ---: | ---: |');
@@ -453,7 +445,7 @@ function generateDataNotesMarkdown(dataset: HousingDataset): string {
   }
   lines.push('');
 
-  lines.push('### 5.2 Cell-Level Log: `Sheet13` Housing Burden Rounding Discrepancies (36 Cells)');
+  lines.push('### 6.2 Cell-Level Log: `Sheet13` Housing Burden Rounding Discrepancies');
   lines.push('');
   lines.push('| Sheet | Year | FIES ID | Region | Sheet13 Value | Primary Value | Difference |');
   lines.push('| --- | ---: | ---: | --- | ---: | ---: | ---: |');
@@ -462,22 +454,6 @@ function generateDataNotesMarkdown(dataset: HousingDataset): string {
       `| \`${d.sheet}\` | ${d.year} | ${d.regionId} | ${d.regionName} | ${formatNumber(d.sheetValue, 2)} | ${formatNumber(d.primaryValue, 2)} | ${d.difference >= 0 ? '+' : ''}${d.difference.toFixed(2)} |`
     );
   }
-  lines.push('');
-
-  lines.push('### 5.3 Cell-Level Log: `Sheet13` Inflation Rounding Discrepancies (137 Cells)');
-  lines.push('');
-  lines.push('<details>');
-  lines.push('<summary>Expand all 137 rounded inflation cells in <code>Sheet13</code> vs. <code>inflation rate</code></summary>');
-  lines.push('');
-  lines.push('| Year | FIES ID | Region | Sheet13 Value | Primary (`inflation rate`) | Difference |');
-  lines.push('| ---: | ---: | --- | ---: | ---: | ---: |');
-  for (const d of audit.crossSheetDiscrepancies.sheet13Inflation) {
-    lines.push(
-      `| ${d.year} | ${d.regionId} | ${d.regionName} | ${d.sheetValue.toFixed(1)} | ${d.primaryValue.toFixed(1)} | ${d.difference >= 0 ? '+' : ''}${d.difference.toFixed(1)} |`
-    );
-  }
-  lines.push('');
-  lines.push('</details>');
   lines.push('');
 
   return lines.join('\n');
@@ -494,7 +470,6 @@ async function main(): Promise<void> {
   const dictSheet = getRequiredSheet(wb, 'Dictionary');
   const mainSheet = getRequiredSheet(wb, 'With GRDP per capita');
   const realGrdpSheet = getRequiredSheet(wb, 'With Real GRDP');
-  const inflationSheet = getRequiredSheet(wb, 'inflation rate');
   const luzonSheet = getRequiredSheet(wb, 'LUZON');
   const visayasSheet = getRequiredSheet(wb, 'VISAYAS');
   const mindanaoSheet = getRequiredSheet(wb, 'MINDANAO');
@@ -506,11 +481,11 @@ async function main(): Promise<void> {
   const regions = buildRegionsFromDictionary(dictSheet);
   const regionNameById = new Map<RegionId, string>(regions.map((r) => [r.id, r.name]));
 
-  // 2. Primary tables (strict dimension validation)
-  const hbMatrix = extractWideMatrix(mainSheet, 3, BURDEN_YEARS, 'Housing Burden');
+  // 2. Active primary tables — strictly 2013–2023 (11 years × 17 regions = 187 cells each)
+  // Housing Burden rows 7..17 correspond to 2013..2023 in `With GRDP per capita` Table 1
+  const hbMatrix = extractWideMatrix(mainSheet, 7, PANEL_YEARS, 'Housing Burden (2013-2023)');
   const grdpPcRawMatrix = extractWideMatrix(mainSheet, 20, PANEL_YEARS, 'GRDP per capita');
   const realGrdpMatrix = extractWideMatrix(realGrdpSheet, 20, PANEL_YEARS, 'Real GRDP');
-  const inflationMatrix = extractWideMatrix(inflationSheet, 2, PANEL_YEARS, 'Regional Inflation');
   const popMatrix = extractWideMatrix(mainSheet, 47, PANEL_YEARS, 'Total Population');
 
   // Verify population values are whole integers
@@ -543,7 +518,6 @@ async function main(): Promise<void> {
     `Unexpected Ilocos GRDP per capita sequence: ${ilocosGrdpPcSeq.join(', ')}`
   );
 
-  // Confirm Ilocos Real GRDP does NOT exhibit +1/yr pattern
   const ilocosRealDiffs = PANEL_YEARS.slice(1).map(
     (y, idx) => (realGrdpMatrix[y]?.[1] ?? 0) - (realGrdpMatrix[PANEL_YEARS[idx]!]?.[1] ?? 0)
   );
@@ -569,55 +543,19 @@ async function main(): Promise<void> {
     'MIMAROPA 2014 spike check failed'
   );
 
-  // 7. Verify Flag 5: Consecutive identical burden values
+  // 7. Verify Flag 5: 2016->2017 consecutive identical burden values (Caraga, MIMAROPA, BARMM)
   assertCondition(
-    hbMatrix[2011]?.[16] === hbMatrix[2012]?.[16] &&
-      hbMatrix[2016]?.[16] === hbMatrix[2017]?.[16] &&
-      hbMatrix[2011]?.[17] === hbMatrix[2012]?.[17] &&
+    hbMatrix[2016]?.[16] === hbMatrix[2017]?.[16] &&
       hbMatrix[2016]?.[17] === hbMatrix[2017]?.[17] &&
       hbMatrix[2016]?.[15] === hbMatrix[2017]?.[15],
-    'Consecutive identical burden check failed'
+    '2016-2017 consecutive identical burden check failed'
   );
 
-  // 8. Verify Flag 9: NCR 2015 inflation = -0.1 (sole non-positive value)
-  const nonPositiveInflation: Array<{ year: number; regionId: RegionId; value: number }> = [];
-  for (const year of PANEL_YEARS) {
-    for (const rid of REGION_IDS) {
-      const val = inflationMatrix[year]?.[rid];
-      assertCondition(val !== undefined, `Missing inflation value ${year}/${rid}`);
-      if (val <= 0) {
-        nonPositiveInflation.push({ year, regionId: rid, value: val });
-      }
-    }
-  }
-  assertCondition(
-    nonPositiveInflation.length === 1 &&
-      nonPositiveInflation[0]?.year === 2015 &&
-      nonPositiveInflation[0]?.regionId === 13 &&
-      nonPositiveInflation[0]?.value === -0.1,
-    `Unexpected non-positive inflation cells: ${JSON.stringify(nonPositiveInflation)}`
-  );
+  // 8. Cross-sheet audit checks (2013–2023 active variables)
+  const realHbMatrix = extractWideMatrix(realGrdpSheet, 7, PANEL_YEARS, 'Real GRDP Sheet HB (2013-2023)');
 
-  // 9. Cross-sheet audit checks
-  const mainInfMatrix = extractWideMatrix(mainSheet, 33, PANEL_YEARS, 'Main Sheet Inflation');
-  const realHbMatrix = extractWideMatrix(realGrdpSheet, 3, BURDEN_YEARS, 'Real GRDP Sheet HB');
-  const realInfMatrix = extractWideMatrix(realGrdpSheet, 33, PANEL_YEARS, 'Real GRDP Sheet Inflation');
-
-  let mainInflationDiffCount = 0;
-  let withRealGrdpInflationDiffCount = 0;
   let withRealGrdpHousingBurdenDiffCount = 0;
-
   for (const year of PANEL_YEARS) {
-    for (const rid of REGION_IDS) {
-      if (Math.abs((mainInfMatrix[year]?.[rid] ?? 0) - (inflationMatrix[year]?.[rid] ?? 0)) > 1e-9) {
-        mainInflationDiffCount += 1;
-      }
-      if (Math.abs((realInfMatrix[year]?.[rid] ?? 0) - (inflationMatrix[year]?.[rid] ?? 0)) > 1e-9) {
-        withRealGrdpInflationDiffCount += 1;
-      }
-    }
-  }
-  for (const year of BURDEN_YEARS) {
     for (const rid of REGION_IDS) {
       if (Math.abs((realHbMatrix[year]?.[rid] ?? 0) - (hbMatrix[year]?.[rid] ?? 0)) > 1e-9) {
         withRealGrdpHousingBurdenDiffCount += 1;
@@ -625,22 +563,20 @@ async function main(): Promise<void> {
     }
   }
 
-  // PerzStat format cross-check (rows 4..190, cols B..G)
+  // PerzStat format cross-check (rows 4..190, active cols: B=id, C=yr, D=HB, E=GRDPpc, G=Pop)
   let perzStatDiffCount = 0;
   for (let r = 4; r <= 190; r += 1) {
     const rid = cellToNumber(perzStatSheet.getCell(r, 2).value, `PerzStat!B${r}`) as RegionId;
     const yr = cellToNumber(perzStatSheet.getCell(r, 3).value, `PerzStat!C${r}`);
     const vHb = cellToNumber(perzStatSheet.getCell(r, 4).value, `PerzStat!D${r}`);
     const vGrdp = cellToNumber(perzStatSheet.getCell(r, 5).value, `PerzStat!E${r}`);
-    const vInf = cellToNumber(perzStatSheet.getCell(r, 6).value, `PerzStat!F${r}`);
     const vPop = cellToNumber(perzStatSheet.getCell(r, 7).value, `PerzStat!G${r}`);
     if (Math.abs(vHb - (hbMatrix[yr]?.[rid] ?? 0)) > 1e-6) perzStatDiffCount += 1;
     if (Math.abs(vGrdp - (grdpPcRawMatrix[yr]?.[rid] ?? 0)) > 1e-6) perzStatDiffCount += 1;
-    if (Math.abs(vInf - (inflationMatrix[yr]?.[rid] ?? 0)) > 1e-6) perzStatDiffCount += 1;
     if (Math.abs(vPop - (popMatrix[yr]?.[rid] ?? 0)) > 1e-6) perzStatDiffCount += 1;
   }
 
-  // Island cross-check sheets (LUZON: cols B..I, VISAYAS: cols B..D, MINDANAO: cols B..G)
+  // Island cross-check sheets (2013..2023 rows 4..14)
   const islandSheetsHousingBurden: CellDiscrepancy[] = [];
   const islandSpecs: Array<{ sheet: ExcelJS.Worksheet; endCol: number }> = [
     { sheet: luzonSheet, endCol: 9 },
@@ -673,17 +609,14 @@ async function main(): Promise<void> {
     }
   }
 
-  // Sheet13 cross-check (rows 2..188)
+  // Sheet13 cross-check (Housing Burden col C, rows 2..188)
   const sheet13HousingBurden: CellDiscrepancy[] = [];
-  const sheet13Inflation: CellDiscrepancy[] = [];
   for (let r = 2; r <= 188; r += 1) {
     const rid = cellToNumber(sheet13.getCell(r, 1).value, `Sheet13!A${r}`) as RegionId;
     const yr = cellToNumber(sheet13.getCell(r, 2).value, `Sheet13!B${r}`);
     const vHb = cellToNumber(sheet13.getCell(r, 3).value, `Sheet13!C${r}`);
-    const vInf = cellToNumber(sheet13.getCell(r, 5).value, `Sheet13!E${r}`);
     const primaryHb = hbMatrix[yr]?.[rid];
-    const primaryInf = inflationMatrix[yr]?.[rid];
-    assertCondition(primaryHb !== undefined && primaryInf !== undefined, `Missing primary for Sheet13 row ${r}`);
+    assertCondition(primaryHb !== undefined, `Missing primary for Sheet13 row ${r}`);
     if (Math.abs(vHb - primaryHb) > 1e-6) {
       sheet13HousingBurden.push({
         sheet: 'Sheet13',
@@ -694,18 +627,6 @@ async function main(): Promise<void> {
         sheetValue: vHb,
         primaryValue: primaryHb,
         difference: roundTo(vHb - primaryHb, 4),
-      });
-    }
-    if (Math.abs(vInf - primaryInf) > 1e-6) {
-      sheet13Inflation.push({
-        sheet: 'Sheet13',
-        metric: 'inflation',
-        year: yr,
-        regionId: rid,
-        regionName: regionNameById.get(rid) ?? String(rid),
-        sheetValue: vInf,
-        primaryValue: primaryInf,
-        difference: roundTo(vInf - primaryInf, 4),
       });
     }
   }
@@ -737,7 +658,7 @@ async function main(): Promise<void> {
     brokenFormulaText = `=${k35Val.formula}`;
   }
 
-  // Additional audit notes: Ilocos 2016 dip, Bicol 2020-2023 decline, NIR 2018 boundary gaps
+  // Additional audit notes
   const ilocos2016NonMonotonicSequence = [2015, 2016, 2017, 2018].map(
     (y) => hbMatrix[y]?.[1] ?? NaN
   );
@@ -759,28 +680,24 @@ async function main(): Promise<void> {
   const sheet12Nir2013 = cellToNumber(sheet12.getCell(14, 2).value, 'Sheet12!B14');
   const sheet12Nir2023 = cellToNumber(sheet12.getCell(14, 12).value, 'Sheet12!L14');
 
-  // 10. Assemble typed per-region series (Ilocos GRDP per capita -> null; raw kept for audit)
+  // 9. Assemble typed per-region series (2013–2023 only; 4 active variables)
   const series: Record<string, RegionSeries> = {};
   for (const rid of REGION_IDS) {
     const housingBurden: Record<string, number> = {};
-    for (const y of BURDEN_YEARS) {
-      housingBurden[String(y)] = hbMatrix[y]![rid];
-    }
-
     const grdpPerCapita: Record<string, number | null> = {};
     const grdpPerCapitaRaw: Record<string, number> = {};
     const realGrdp: Record<string, number> = {};
-    const inflation: Record<string, number> = {};
     const population: Record<string, number> = {};
 
     for (const y of PANEL_YEARS) {
+      const yKey = String(y);
+      housingBurden[yKey] = hbMatrix[y]![rid];
       const rawPc = grdpPcRawMatrix[y]![rid];
-      grdpPerCapitaRaw[String(y)] = rawPc;
+      grdpPerCapitaRaw[yKey] = rawPc;
       // Flag 2: Exclude Ilocos (FIES ID 1) from GRDP per capita charts and stats
-      grdpPerCapita[String(y)] = rid === 1 ? null : rawPc;
-      realGrdp[String(y)] = realGrdpMatrix[y]![rid];
-      inflation[String(y)] = inflationMatrix[y]![rid];
-      population[String(y)] = popMatrix[y]![rid];
+      grdpPerCapita[yKey] = rid === 1 ? null : rawPc;
+      realGrdp[yKey] = realGrdpMatrix[y]![rid];
+      population[yKey] = popMatrix[y]![rid];
     }
 
     series[String(rid)] = {
@@ -789,15 +706,14 @@ async function main(): Promise<void> {
       grdpPerCapita,
       grdpPerCapitaRaw,
       realGrdp,
-      inflation,
       population,
     };
   }
 
-  // 11. Compute strictly workbook-derived unweighted simple-mean aggregates
+  // 10. Compute strictly workbook-derived unweighted simple-mean aggregates (all valid regions)
   const aggregates: Record<MetricKey, MetricAggregates> = {
     housingBurden: computeMetricAggregates(
-      BURDEN_YEARS,
+      PANEL_YEARS,
       (y, rid) => series[String(rid)]?.housingBurden[String(y)] ?? null
     ),
     grdpPerCapita: computeMetricAggregates(
@@ -808,49 +724,41 @@ async function main(): Promise<void> {
       PANEL_YEARS,
       (y, rid) => series[String(rid)]?.realGrdp[String(y)] ?? null
     ),
-    inflation: computeMetricAggregates(
-      PANEL_YEARS,
-      (y, rid) => series[String(rid)]?.inflation[String(y)] ?? null
-    ),
     population: computeMetricAggregates(
       PANEL_YEARS,
       (y, rid) => series[String(rid)]?.population[String(y)] ?? null
     ),
   };
 
-  // 12. Compute pooled (2013–2023) and annual Pearson r with and without NCR
+  // 11. Compute pooled (2013–2023) and annual Pearson r across all valid regions
   const covariates: Array<Exclude<MetricKey, 'housingBurden'>> = [
     'grdpPerCapita',
     'realGrdp',
-    'inflation',
     'population',
   ];
 
-  const getMetricValue = (metric: Exclude<MetricKey, 'housingBurden'>, y: number, rid: RegionId): number | null => {
+  const getMetricValue = (
+    metric: Exclude<MetricKey, 'housingBurden'>,
+    y: PanelYear,
+    rid: RegionId
+  ): number | null => {
     const reg = series[String(rid)];
     if (!reg) return null;
     if (metric === 'grdpPerCapita') return reg.grdpPerCapita[String(y)] ?? null;
     if (metric === 'realGrdp') return reg.realGrdp[String(y)] ?? null;
-    if (metric === 'inflation') return reg.inflation[String(y)] ?? null;
     return reg.population[String(y)] ?? null;
   };
 
   const pooledCorrelations: CorrelationStat[] = covariates.map((metric) => {
-    const xsAll: number[] = [];
-    const ysAll: number[] = [];
-    const xsNoNcr: number[] = [];
-    const ysNoNcr: number[] = [];
+    const xs: number[] = [];
+    const ys: number[] = [];
     for (const y of PANEL_YEARS) {
       for (const rid of REGION_IDS) {
         const x = getMetricValue(metric, y, rid);
         const hbVal = series[String(rid)]?.housingBurden[String(y)];
         if (x !== null && hbVal !== undefined) {
-          xsAll.push(x);
-          ysAll.push(hbVal);
-          if (rid !== 13) {
-            xsNoNcr.push(x);
-            ysNoNcr.push(hbVal);
-          }
+          xs.push(x);
+          ys.push(hbVal);
         }
       }
     }
@@ -858,45 +766,35 @@ async function main(): Promise<void> {
       metric,
       scope: 'pooled-2013-2023',
       year: null,
-      rAllValid: roundTo(computePearson(xsAll, ysAll), 4),
-      nAllValid: xsAll.length,
-      rExclNcr: roundTo(computePearson(xsNoNcr, ysNoNcr), 4),
-      nExclNcr: xsNoNcr.length,
+      r: roundTo(computePearson(xs, ys), 4),
+      n: xs.length,
     };
   });
 
   const correlationsByYear: Record<string, CorrelationStat[]> = {};
   for (const y of PANEL_YEARS) {
     correlationsByYear[String(y)] = covariates.map((metric) => {
-      const xsAll: number[] = [];
-      const ysAll: number[] = [];
-      const xsNoNcr: number[] = [];
-      const ysNoNcr: number[] = [];
+      const xs: number[] = [];
+      const ys: number[] = [];
       for (const rid of REGION_IDS) {
         const x = getMetricValue(metric, y, rid);
         const hbVal = series[String(rid)]?.housingBurden[String(y)];
         if (x !== null && hbVal !== undefined) {
-          xsAll.push(x);
-          ysAll.push(hbVal);
-          if (rid !== 13) {
-            xsNoNcr.push(x);
-            ysNoNcr.push(hbVal);
-          }
+          xs.push(x);
+          ys.push(hbVal);
         }
       }
       return {
         metric,
         scope: 'year',
         year: y,
-        rAllValid: roundTo(computePearson(xsAll, ysAll), 4),
-        nAllValid: xsAll.length,
-        rExclNcr: roundTo(computePearson(xsNoNcr, ysNoNcr), 4),
-        nExclNcr: xsNoNcr.length,
+        r: roundTo(computePearson(xs, ys), 4),
+        n: xs.length,
       };
     });
   }
 
-  // 13. Structured registry of all 11 data flags surfaced visibly in UI & DATA_NOTES.md
+  // 12. Structured registry of active 2013–2023 data flags
   const flags: DataFlag[] = [
     {
       id: 'flag-1',
@@ -905,7 +803,7 @@ async function main(): Promise<void> {
       severity: 'warning',
       summary: '2023 housing burden values are identical to 2022 for all 17 regions.',
       detail:
-        'Every single region exhibits zero change between 2022 and 2023 in the primary Housing Burden table (17/17 exact matches). Flagged as possibly carried forward from 2022 pending source confirmation.',
+        'Every region shows zero change between 2022 and 2023 in the primary Housing Burden table (17/17 exact matches). Both years are marked est. pending confirmation of whether 2023 was carried forward from 2022.',
       affectedMetrics: ['housingBurden'],
       affectedRegions: [],
       affectedYears: [2022, 2023],
@@ -916,9 +814,9 @@ async function main(): Promise<void> {
       title: 'Ilocos Region GRDP per Capita Placeholder Series (+1/year)',
       severity: 'exclusion',
       summary:
-        'Region I (Ilocos) GRDP per capita runs 59,312 to 59,322 (+1/year) and is excluded from GRDPpc charts and statistics.',
+        'Region I (Ilocos) GRDP per capita runs 59,312 to 59,322 (+1/year) and is excluded from GRDP per capita charts and averages.',
       detail:
-        'Because strictly +1/year increments indicate placeholder entries, Ilocos is excluded from GRDP per capita charts, simple means (n = 16; n = 15 excl. NCR), and correlations. Ilocos is retained in Real GRDP views, where it exhibits normal annual variation.',
+        'Because strictly +1/year increments indicate placeholder entries, Ilocos is excluded from GRDP per capita charts, unweighted means (n = 16), and correlations (n = 176 pooled). Ilocos is retained in Real GRDP views, where it exhibits normal annual variation.',
       affectedMetrics: ['grdpPerCapita'],
       affectedRegions: [1],
       affectedYears: PANEL_YEARS,
@@ -938,27 +836,27 @@ async function main(): Promise<void> {
     {
       id: 'flag-4',
       badge: 'MIMAROPA 2014 Spike',
-      title: 'MIMAROPA 2014 Single-Year Housing Burden Anomaly',
+      title: 'MIMAROPA 2014 Single-Year Housing Burden Spike',
       severity: 'warning',
       summary: 'MIMAROPA jumps to 94.20 in 2014 vs. 85.45 in 2013 and 83.10 in 2015.',
       detail:
-        'This +8.75 / -11.10 reversal is the only sharp single-year spike in a non-FIES benchmark year and is flagged as a potential data-entry anomaly pending source verification.',
+        'This +8.75 / −11.10 reversal is the only sharp single-year spike in a non-FIES year inside 2013–2023 and is flagged as a potential data-entry anomaly.',
       affectedMetrics: ['housingBurden'],
       affectedRegions: [17],
       affectedYears: [2014],
     },
     {
       id: 'flag-5',
-      badge: 'Repeated Consecutive Values',
-      title: 'Identical Consecutive Housing Burden Values (Caraga, MIMAROPA, BARMM)',
+      badge: 'Repeated 2016–17 Values',
+      title: 'Identical 2016–2017 Housing Burden Values (Caraga, MIMAROPA, BARMM)',
       severity: 'caution',
       summary:
-        'Flat two-year repeats appear in Caraga (2011→2012, 2016→2017), MIMAROPA (2011→2012, 2016→2017), and BARMM (2016→2017).',
+        'Flat two-year repeats appear in 2016→2017 for Caraga (86.68), MIMAROPA (83.94), and BARMM (77.91).',
       detail:
-        'Exact repeats: Caraga 79.13 (2011–2012) and 86.68 (2016–2017); MIMAROPA 86.91 (2011–2012) and 83.94 (2016–2017); BARMM 77.91 (2016–2017).',
+        'Exact two-year repeats inside 2013–2023: Caraga 86.68 (2016–2017), MIMAROPA 83.94 (2016–2017), and BARMM 77.91 (2016–2017).',
       affectedMetrics: ['housingBurden'],
       affectedRegions: [15, 16, 17],
-      affectedYears: [2011, 2012, 2016, 2017],
+      affectedYears: [2016, 2017],
     },
     {
       id: 'flag-6',
@@ -966,9 +864,9 @@ async function main(): Promise<void> {
       title: 'Post-NIR 2024 Census Boundaries in Population (Regions VI & VII)',
       severity: 'warning',
       summary:
-        'Population uses post-NIR boundaries, giving Western Visayas (-40.4%) and Central Visayas (-18.6%) smaller footprints than their pre-NIR Burden & GRDP series.',
+        'Population uses post-NIR boundaries, giving Western Visayas (−40.4%) and Central Visayas (−18.6%) smaller footprints than their pre-NIR Burden & GRDP series.',
       detail:
-        'Separating Negros Occidental and Negros Oriental into the Negros Island Region (excluded from the 17-region panel) reduces Western Visayas and Central Visayas population relative to the geographic coverage of their pre-NIR Housing Burden and GRDP accounts.',
+        'Separating Negros Occidental and Negros Oriental into the Negros Island Region (excluded from the 17-region panel) reduces Western Visayas and Central Visayas population relative to the pre-NIR boundaries used by Housing Burden, GRDP, and the geographic map.',
       affectedMetrics: ['population'],
       affectedRegions: [6, 7],
       affectedYears: PANEL_YEARS,
@@ -979,9 +877,9 @@ async function main(): Promise<void> {
       title: 'FIES 3-Year Windows (Burden) & Census Piecewise Linearity (Population)',
       severity: 'method',
       summary:
-        'Intermediate non-survey years are not independent annual observations.',
+        'Non-survey years are estimated between benchmark rounds rather than independent annual surveys.',
       detail:
-        'Housing burden progresses smoothly within 3-year FIES intervals (2009–2012, 2012–2015, 2015–2018, 2018–2021), and Population is piecewise linearly interpolated between census years (2010, 2015, 2020, 2024).',
+        'Within 2013–2023, FIES survey years are 2015, 2018, and 2021 (solid markers); inter-survey years and 2022–2023 are marked est. (hollow markers). Population is piecewise linearly interpolated between 2015 and 2020 Census benchmarks.',
       affectedMetrics: ['housingBurden', 'population'],
       affectedRegions: [],
       affectedYears: [],
@@ -992,48 +890,36 @@ async function main(): Promise<void> {
       title: 'Cross-Sheet Rounding Discrepancies Resolved in Favor of Primary Sheets',
       severity: 'method',
       summary:
-        '36 rounded burden cells (LUZON/VISAYAS/MINDANAO & Sheet13) and 137 rounded inflation cells (Sheet13) are logged; unrounded primary tables are used.',
+        '36 rounded Housing Burden cells (LUZON/VISAYAS/MINDANAO & Sheet13) are logged; unrounded primary tables are used.',
       detail:
-        'Island sheets and Sheet13 contain whole-number rounded Housing Burden entries for 2020–2023 across 10 regions (36 cells), and Sheet13 rounds 137 inflation cells. PerzStat format matches primary tables with 0 discrepancies. All cell-level differences are recorded in DATA_NOTES.md.',
-      affectedMetrics: ['housingBurden', 'inflation'],
+        'Island sheets and Sheet13 contain whole-number rounded Housing Burden entries for 2020–2023 across 10 regions (36 cells). PerzStat format matches primary tables with 0 discrepancies across all 561 active cells.',
+      affectedMetrics: ['housingBurden'],
       affectedRegions: [],
-      affectedYears: [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023],
+      affectedYears: PANEL_YEARS,
     },
     {
       id: 'flag-9',
-      badge: 'Negative Value (NCR 2015)',
-      title: 'Negative Regional Inflation Observation (NCR 2015 = -0.1)',
-      severity: 'caution',
-      summary: 'NCR recorded -0.1 regional inflation in 2015—the sole non-positive value in the dataset.',
-      detail:
-        'Charts keep inflation on a linear axis with an explicit 0 reference line; any log-scale toggle either disables log transform for inflation or displays an explicit notice rather than silently dropping NCR 2015 or producing NaN.',
-      affectedMetrics: ['inflation'],
-      affectedRegions: [13],
-      affectedYears: [2015],
-    },
-    {
-      id: 'flag-10',
-      badge: 'Units As Supplied',
-      title: 'Unstated Units in Source Workbook',
+      badge: 'Confirmed Units',
+      title: 'Confirmed Currency, Price Basis, and Units',
       severity: 'method',
       summary:
-        'Housing burden, GRDP per capita, and Real GRDP carry no explicit unit headers in the workbook and are labelled strictly "as supplied".',
+        'Real GRDP is in thousand Philippine pesos (constant 2018 prices); GRDP per capita is in Philippine pesos (current prices); Population is in persons.',
       detail:
-        '2018 ratios between Real GRDP, Population, and GRDP per capita suggest Real GRDP is denominated in thousands of constant 2018 pesos and GRDP per capita in pesos, but units remain labelled "as supplied" until confirmed in src/content/thesisConfig.ts.',
-      affectedMetrics: ['housingBurden', 'grdpPerCapita', 'realGrdp'],
+        'Workbook Real GRDP values are stored in thousand pesos (e.g., 4,339,858,704 thousand pesos = ₱4.34 trillion) and formatted consistently across charts and tables.',
+      affectedMetrics: ['grdpPerCapita', 'realGrdp', 'population'],
       affectedRegions: [],
       affectedYears: [],
     },
     {
-      id: 'flag-11',
+      id: 'flag-10',
       badge: 'Unweighted Simple Mean',
-      title: 'National Benchmarks Are Unweighted Simple Means Across Regions',
+      title: 'Regional Averages Are Unweighted Simple Means Across All Valid Regions',
       severity: 'method',
       summary:
-        'National averages represent the unweighted arithmetic mean of valid regions (not population-weighted).',
+        'Regional benchmarks represent the unweighted arithmetic mean of valid regions (n = 17; n = 16 for GRDP per capita excluding Ilocos).',
       detail:
-        'Simple means give equal weight to each of the 17 regions (16 for GRDP per capita excluding Ilocos; 16 or 15 when excluding NCR) and are labelled explicitly as unweighted regional means on every chart and table.',
-      affectedMetrics: ['housingBurden', 'grdpPerCapita', 'realGrdp', 'inflation', 'population'],
+        'Simple means give equal weight to each valid Philippine region and are never population-weighted.',
+      affectedMetrics: ['housingBurden', 'grdpPerCapita', 'realGrdp', 'population'],
       affectedRegions: [],
       affectedYears: [],
     },
@@ -1043,23 +929,18 @@ async function main(): Promise<void> {
     workbookSha256,
     sheetNames,
     primaryCellCounts: {
-      housingBurden: BURDEN_YEARS.length * REGION_IDS.length,
+      housingBurden: PANEL_YEARS.length * REGION_IDS.length,
       grdpPerCapita: PANEL_YEARS.length * REGION_IDS.length,
       realGrdp: PANEL_YEARS.length * REGION_IDS.length,
-      inflation: PANEL_YEARS.length * REGION_IDS.length,
       population: PANEL_YEARS.length * REGION_IDS.length,
-      total:
-        BURDEN_YEARS.length * REGION_IDS.length + 4 * PANEL_YEARS.length * REGION_IDS.length,
+      total: 4 * PANEL_YEARS.length * REGION_IDS.length,
     },
     dimensionsVerified: true,
     crossSheetDiscrepancies: {
       islandSheetsHousingBurden,
       sheet13HousingBurden,
-      sheet13Inflation,
       perzStatDiffCount,
       withRealGrdpHousingBurdenDiffCount,
-      withRealGrdpInflationDiffCount,
-      mainInflationDiffCount,
     },
     corruptedRealGrdpPopulation: {
       regionsWith2017DropOver40Pct,
@@ -1087,11 +968,13 @@ async function main(): Promise<void> {
       generatedAt: new Date().toISOString(),
       workbookSha256,
       defaultYear: 2023,
-      burdenYears: BURDEN_YEARS,
+      burdenYears: PANEL_YEARS,
       panelYears: PANEL_YEARS,
       regionCount: 17,
       aggregateNote:
-        'National aggregates are unweighted simple means across valid regions (n=17; n=16 for GRDP per capita excluding Ilocos; n=16 or n=15 when excluding NCR).',
+        'National averages are unweighted simple means across all valid regions (n = 17; n = 16 for GRDP per capita excluding Ilocos).',
+      boundarySource: BOUNDARY_SOURCE,
+      boundaryLicense: BOUNDARY_LICENSE,
     },
     regions,
     series,
@@ -1104,24 +987,25 @@ async function main(): Promise<void> {
     audit,
   };
 
-  // 14. Write src/data/housingData.json
+  // 13. Write src/data/housingData.json
   await mkdir(path.dirname(JSON_OUT_PATH), { recursive: true });
   await writeFile(JSON_OUT_PATH, JSON.stringify(dataset, null, 2) + '\n', 'utf8');
 
-  // 15. Write DATA_NOTES.md
+  // 14. Write DATA_NOTES.md
   const dataNotesMd = generateDataNotesMarkdown(dataset);
   await writeFile(DATA_NOTES_PATH, dataNotesMd, 'utf8');
 
-  // 16. Write cleaned downloadable CSV & JSON exports to public/data/
+  // 15. Write cleaned downloadable CSV & JSON exports to public/data/ (remove legacy 2009-2023 CSV)
   await mkdir(PUBLIC_DATA_DIR, { recursive: true });
+  await rm(path.join(PUBLIC_DATA_DIR, 'housing-burden-2009-2023.csv'), { force: true });
 
-  // 16a. Housing Burden 2009–2023 CSV (255 rows)
+  // 15a. Housing Burden 2013–2023 CSV (187 rows)
   const burdenCsvLines: string[] = [
     'region_id,region_code,region_name,island_group,year,housing_burden,data_flags',
   ];
   for (const reg of regions) {
     const regSeries = series[String(reg.id)]!;
-    for (const y of BURDEN_YEARS) {
+    for (const y of PANEL_YEARS) {
       const val = regSeries.housingBurden[String(y)]!;
       const rowFlags = getCellFlags('housingBurden', reg.id, y).join(';');
       burdenCsvLines.push(
@@ -1132,14 +1016,14 @@ async function main(): Promise<void> {
     }
   }
   await writeFile(
-    path.join(PUBLIC_DATA_DIR, 'housing-burden-2009-2023.csv'),
+    path.join(PUBLIC_DATA_DIR, 'housing-burden-2013-2023.csv'),
     burdenCsvLines.join('\n') + '\n',
     'utf8'
   );
 
-  // 16b. Balanced Panel 2013–2023 CSV (187 rows)
+  // 15b. Balanced Panel 2013–2023 CSV (187 rows, 4 active variables; no Regional Inflation)
   const panelCsvLines: string[] = [
-    'region_id,region_code,region_name,island_group,year,housing_burden,grdp_per_capita,grdp_per_capita_raw_audit,real_grdp,regional_inflation,total_population,data_flags',
+    'region_id,region_code,region_name,island_group,year,housing_burden,grdp_per_capita,grdp_per_capita_raw_audit,real_grdp,total_population,data_flags',
   ];
   for (const reg of regions) {
     const regSeries = series[String(reg.id)]!;
@@ -1154,10 +1038,9 @@ async function main(): Promise<void> {
           reg.islandGroup,
           y,
           regSeries.housingBurden[yKey]!.toFixed(2),
-          regSeries.grdpPerCapita[yKey] ?? null, // null -> blank for excluded Ilocos
+          regSeries.grdpPerCapita[yKey] ?? null,
           regSeries.grdpPerCapitaRaw[yKey]!,
           regSeries.realGrdp[yKey]!,
-          regSeries.inflation[yKey]!.toFixed(1),
           regSeries.population[yKey]!,
           rowFlags,
         ]
@@ -1172,7 +1055,7 @@ async function main(): Promise<void> {
     'utf8'
   );
 
-  // 16c. Self-documenting JSON export for researchers
+  // 15c. Self-documenting JSON export
   const publicJsonExport = {
     metadata: dataset.metadata,
     regions: dataset.regions,
@@ -1187,34 +1070,25 @@ async function main(): Promise<void> {
     'utf8'
   );
 
-  // Console validation report
-  console.log('=== build-data.ts validation report ===');
+  console.log('=== build-data.ts validation report (2013–2023, 4 active variables) ===');
   console.log(`Source: ${WORKBOOK_FILENAME} (SHA-256: ${workbookSha256.slice(0, 16)}...)`);
   console.log(
-    `Primary cells verified: HB=${audit.primaryCellCounts.housingBurden} (17x15), GRDPpc=${audit.primaryCellCounts.grdpPerCapita} (17x11), RealGRDP=${audit.primaryCellCounts.realGrdp} (17x11), Inf=${audit.primaryCellCounts.inflation} (17x11), Pop=${audit.primaryCellCounts.population} (17x11) | Total=${audit.primaryCellCounts.total}`
+    `Active cells verified: HB=${audit.primaryCellCounts.housingBurden} (17x11), GRDPpc=${audit.primaryCellCounts.grdpPerCapita} (17x11), RealGRDP=${audit.primaryCellCounts.realGrdp} (17x11), Pop=${audit.primaryCellCounts.population} (17x11) | Total=${audit.primaryCellCounts.total}`
   );
   console.log(
-    `Cross-sheet checks: PerzStat diffs=${perzStatDiffCount}, RealGRDP-sheet HB diffs=${withRealGrdpHousingBurdenDiffCount}, Inf diffs=${mainInflationDiffCount}/${withRealGrdpInflationDiffCount}`
+    `Cross-sheet checks: PerzStat active diffs=${perzStatDiffCount}, RealGRDP-sheet HB diffs=${withRealGrdpHousingBurdenDiffCount}`
   );
   console.log(
-    `Cross-sheet rounding logged: Island sheets HB=${islandSheetsHousingBurden.length} cells (${new Set(islandSheetsHousingBurden.map((d) => d.regionId)).size} regions), Sheet13 HB=${sheet13HousingBurden.length} cells, Sheet13 Inf=${sheet13Inflation.length} cells`
+    `Cross-sheet rounding logged: Island sheets HB=${islandSheetsHousingBurden.length} cells, Sheet13 HB=${sheet13HousingBurden.length} cells`
   );
-  console.log(
-    `Corrupted RealGRDP pop verified: ${regionsWith2017DropOver40Pct}/17 dropped >40% in 2017; E. Visayas === Zamboanga all years: ${easternVisayasEqualsZamboangaAllYears}`
-  );
-  console.log(
-    `MINDANAO sheet errors verified: Caraga pop === CAR pop all years: ${caragaPopEqualsCarPopAllYears}; broken formula: ${brokenFormulaCell} (${brokenFormulaText})`
-  );
-  console.log('Pooled 2013-2023 Pearson r with Housing Burden:');
+  console.log('Pooled 2013-2023 Pearson r with Housing Burden (all valid regions):');
   for (const c of pooledCorrelations) {
-    console.log(
-      `  ${c.metric.padEnd(14)} r=${c.rAllValid.toFixed(4)} (n=${c.nAllValid}) | excl NCR r=${c.rExclNcr.toFixed(4)} (n=${c.nExclNcr})`
-    );
+    console.log(`  ${c.metric.padEnd(14)} r=${c.r.toFixed(4)} (n=${c.n})`);
   }
   console.log('Outputs written:');
   console.log(`  - ${path.relative(process.cwd(), JSON_OUT_PATH)}`);
   console.log(`  - ${path.relative(process.cwd(), DATA_NOTES_PATH)}`);
-  console.log('  - public/data/housing-burden-2009-2023.csv (255 rows)');
+  console.log('  - public/data/housing-burden-2013-2023.csv (187 rows)');
   console.log('  - public/data/panel-dataset-2013-2023.csv (187 rows)');
   console.log('  - public/data/housing-burden-cleaned.json');
 }

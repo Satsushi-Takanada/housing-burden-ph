@@ -1,14 +1,10 @@
 {
   "metadata": {
     "sourceWorkbook": "All Data for Housing Burden.xlsx",
-    "generatedAt": "2026-12-03T15:54:34.038Z",
+    "generatedAt": "2026-12-04T12:08:30.237Z",
     "workbookSha256": "4b66ffa3644f1fd2859531c7f07ea97cb385ef6c9d3bd6cb39822b29386fab8f",
     "defaultYear": 2023,
     "burdenYears": [
-      2009,
-      2010,
-      2011,
-      2012,
       2013,
       2014,
       2015,
@@ -35,7 +31,9 @@
       2023
     ],
     "regionCount": 17,
-    "aggregateNote": "National aggregates are unweighted simple means across valid regions (n=17; n=16 for GRDP per capita excluding Ilocos; n=16 or n=15 when excluding NCR)."
+    "aggregateNote": "National averages are unweighted simple means across all valid regions (n = 17; n = 16 for GRDP per capita excluding Ilocos).",
+    "boundarySource": "faeldon/philippines-json-maps (release 2023-4q, lowres country.0.001.json), derived from NAMRIA & PSA via UN OCHA Philippines COD-AB",
+    "boundaryLicense": "MIT License (faeldon/philippines-json-maps) / CC BY-IGO (NAMRIA & PSA via UN OCHA COD-AB)"
   },
   "regions": [
     {
@@ -44,11 +42,7 @@
       "shortName": "Ilocos",
       "name": "Ilocos Region",
       "officialName": "Region I - Ilocos Region",
-      "islandGroup": "Luzon",
-      "tile": {
-        "row": 0,
-        "col": 0
-      }
+      "islandGroup": "Luzon"
     },
     {
       "id": 2,
@@ -56,11 +50,7 @@
       "shortName": "Cagayan Valley",
       "name": "Cagayan Valley",
       "officialName": "Region II - Cagayan Valley",
-      "islandGroup": "Luzon",
-      "tile": {
-        "row": 0,
-        "col": 2
-      }
+      "islandGroup": "Luzon"
     },
     {
       "id": 3,
@@ -68,11 +58,7 @@
       "shortName": "Central Luzon",
       "name": "Central Luzon",
       "officialName": "Region III - Central Luzon",
-      "islandGroup": "Luzon",
-      "tile": {
-        "row": 1,
-        "col": 1
-      }
+      "islandGroup": "Luzon"
     },
     {
       "id": 4,
@@ -80,11 +66,7 @@
       "shortName": "CALABARZON",
       "name": "CALABARZON",
       "officialName": "Region IVA - CALABARZON",
-      "islandGroup": "Luzon",
-      "tile": {
-        "row": 2,
-        "col": 1
-      }
+      "islandGroup": "Luzon"
     },
     {
       "id": 5,
@@ -92,11 +74,7 @@
       "shortName": "Bicol",
       "name": "Bicol",
       "officialName": "Region V - Bicol",
-      "islandGroup": "Luzon",
-      "tile": {
-        "row": 3,
-        "col": 2
-      }
+      "islandGroup": "Luzon"
     },
     {
       "id": 6,
@@ -104,11 +82,7 @@
       "shortName": "W. Visayas",
       "name": "Western Visayas",
       "officialName": "Region VI - Western Visayas",
-      "islandGroup": "Visayas",
-      "tile": {
-        "row": 4,
-        "col": 1
-      }
+      "islandGroup": "Visayas"
     },
     {
       "id": 7,
@@ -116,11 +90,7 @@
       "shortName": "C. Visayas",
       "name": "Central Visayas",
       "officialName": "Region VII - Central Visayas",
-      "islandGroup": "Visayas",
-      "tile": {
-        "row": 4,
-        "col": 2
-      }
+      "islandGroup": "Visayas"
     },
     {
       "id": 8,
@@ -128,11 +98,7 @@
       "shortName": "E. Visayas",
       "name": "Eastern Visayas",
       "officialName": "Region VIII - Eastern Visayas",
-      "islandGroup": "Visayas",
-      "tile": {
-        "row": 4,
-        "col": 3
-      }
+      "islandGroup": "Visayas"
     },
     {
       "id": 9,
@@ -140,11 +106,7 @@
       "shortName": "Zamboanga",
       "name": "Zamboanga Peninsula",
       "officialName": "Region IX - Zamboanga Peninsula",
-      "islandGroup": "Mindanao",
-      "tile": {
-        "row": 5,
-        "col": 1
-      }
+      "islandGroup": "Mindanao"
     },
     {
       "id": 10,
@@ -152,11 +114,7 @@
       "shortName": "N. Mindanao",
       "name": "Northern Mindanao",
       "officialName": "Region X - Northern Mindanao",
-      "islandGroup": "Mindanao",
-      "tile": {
-        "row": 5,
-        "col": 2
-      }
+      "islandGroup": "Mindanao"
     },
     {
       "id": 11,
@@ -164,11 +122,7 @@
       "shortName": "Davao",
       "name": "Davao",
       "officialName": "Region XI - Davao",
-      "islandGroup": "Mindanao",
-      "tile": {
-        "row": 6,
-        "col": 3
-      }
+      "islandGroup": "Mindanao"
     },
     {
       "id": 12,
@@ -176,11 +130,7 @@
       "shortName": "SOCCSKSARGEN",
       "name": "SOCCSKSARGEN",
       "officialName": "Region XII - SOCCSKSARGEN",
-      "islandGroup": "Mindanao",
-      "tile": {
-        "row": 6,
-        "col": 2
-      }
+      "islandGroup": "Mindanao"
     },
     {
       "id": 13,
@@ -188,11 +138,7 @@
       "shortName": "NCR",
       "name": "National Capital Region",
       "officialName": "National Capital Region",
-      "islandGroup": "Luzon",
-      "tile": {
-        "row": 2,
-        "col": 0
-      }
+      "islandGroup": "Luzon"
     },
     {
       "id": 14,
@@ -200,11 +146,7 @@
       "shortName": "CAR",
       "name": "Cordillera Administrative Region",
       "officialName": "Cordillera Administrative Region",
-      "islandGroup": "Luzon",
-      "tile": {
-        "row": 0,
-        "col": 1
-      }
+      "islandGroup": "Luzon"
     },
     {
       "id": 15,
@@ -212,11 +154,7 @@
       "shortName": "BARMM",
       "name": "Bangsamoro Autonomous Region in Muslim Mindanao",
       "officialName": "Bangsamoro Autonomous Region in Muslim Mindanao",
-      "islandGroup": "Mindanao",
-      "tile": {
-        "row": 6,
-        "col": 1
-      }
+      "islandGroup": "Mindanao"
     },
     {
       "id": 16,
@@ -224,11 +162,7 @@
       "shortName": "Caraga",
       "name": "Caraga",
       "officialName": "Region XIII - Caraga",
-      "islandGroup": "Mindanao",
-      "tile": {
-        "row": 5,
-        "col": 3
-      }
+      "islandGroup": "Mindanao"
     },
     {
       "id": 17,
@@ -236,21 +170,13 @@
       "shortName": "MIMAROPA",
       "name": "MIMAROPA",
       "officialName": "Region IVB - MIMAROPA",
-      "islandGroup": "Luzon",
-      "tile": {
-        "row": 3,
-        "col": 0
-      }
+      "islandGroup": "Luzon"
     }
   ],
   "series": {
     "1": {
       "regionId": 1,
       "housingBurden": {
-        "2009": 94.61,
-        "2010": 95.59,
-        "2011": 96.5,
-        "2012": 97.34,
         "2013": 94.87,
         "2014": 90.56,
         "2015": 89.84,
@@ -302,19 +228,6 @@
         "2022": 654835322,
         "2023": 701468660
       },
-      "inflation": {
-        "2013": 1.9,
-        "2014": 3.9,
-        "2015": 0.6,
-        "2016": 0.8,
-        "2017": 2,
-        "2018": 6,
-        "2019": 2.2,
-        "2020": 2.5,
-        "2021": 4,
-        "2022": 5.9,
-        "2023": 5.1
-      },
       "population": {
         "2013": 4915026,
         "2014": 4970577,
@@ -332,10 +245,6 @@
     "2": {
       "regionId": 2,
       "housingBurden": {
-        "2009": 79.33,
-        "2010": 77.15,
-        "2011": 75.06,
-        "2012": 73.08,
         "2013": 73.46,
         "2014": 73.8,
         "2015": 74.09,
@@ -387,19 +296,6 @@
         "2022": 421045562,
         "2023": 447073156
       },
-      "inflation": {
-        "2013": 3.2,
-        "2014": 4,
-        "2015": 0.5,
-        "2016": 1.7,
-        "2017": 2.4,
-        "2018": 5.5,
-        "2019": 2.4,
-        "2020": 2.5,
-        "2021": 6.2,
-        "2022": 5.2,
-        "2023": 4.6
-      },
       "population": {
         "2013": 3362511,
         "2014": 3406961,
@@ -417,10 +313,6 @@
     "3": {
       "regionId": 3,
       "housingBurden": {
-        "2009": 109.38,
-        "2010": 106.87,
-        "2011": 104.64,
-        "2012": 102.63,
         "2013": 102.56,
         "2014": 102.5,
         "2015": 102.45,
@@ -472,19 +364,6 @@
         "2022": 2184784695,
         "2023": 2318428274
       },
-      "inflation": {
-        "2013": 2.8,
-        "2014": 3.5,
-        "2015": 0.3,
-        "2016": 1.7,
-        "2017": 3.1,
-        "2018": 3.2,
-        "2019": 2.8,
-        "2020": 2.7,
-        "2021": 4.5,
-        "2022": 6.5,
-        "2023": 6.9
-      },
       "population": {
         "2013": 10786001,
         "2014": 11002089,
@@ -502,10 +381,6 @@
     "4": {
       "regionId": 4,
       "housingBurden": {
-        "2009": 119.2,
-        "2010": 120.49,
-        "2011": 121.73,
-        "2012": 122.9,
         "2013": 121.28,
         "2014": 119.8,
         "2015": 118.46,
@@ -557,19 +432,6 @@
         "2022": 2942514950,
         "2023": 3095255701
       },
-      "inflation": {
-        "2013": 2.3,
-        "2014": 3.2,
-        "2015": 0.2,
-        "2016": 0.9,
-        "2017": 2.9,
-        "2018": 4.8,
-        "2019": 2.3,
-        "2020": 2.6,
-        "2021": 4.7,
-        "2022": 5.2,
-        "2023": 5.8
-      },
       "population": {
         "2013": 13692786,
         "2014": 14053780,
@@ -587,10 +449,6 @@
     "5": {
       "regionId": 5,
       "housingBurden": {
-        "2009": 95.89,
-        "2010": 100.11,
-        "2011": 104.17,
-        "2012": 108.09,
         "2013": 103.56,
         "2014": 99.48,
         "2015": 95.78,
@@ -642,19 +500,6 @@
         "2022": 583603946,
         "2023": 610339864
       },
-      "inflation": {
-        "2013": 3,
-        "2014": 4.3,
-        "2015": 0.4,
-        "2016": 1,
-        "2017": 1.3,
-        "2018": 6.9,
-        "2019": 2.7,
-        "2020": 4.2,
-        "2021": 6.1,
-        "2022": 5.3,
-        "2023": 5.9
-      },
       "population": {
         "2013": 5646358,
         "2014": 5721673,
@@ -672,10 +517,6 @@
     "6": {
       "regionId": 6,
       "housingBurden": {
-        "2009": 91.7,
-        "2010": 93.45,
-        "2011": 94.94,
-        "2012": 96.22,
         "2013": 93.38,
         "2014": 90.7,
         "2015": 88.2,
@@ -727,19 +568,6 @@
         "2022": 955136055,
         "2023": 1024269862
       },
-      "inflation": {
-        "2013": 3.2,
-        "2014": 4.1,
-        "2015": 1.6,
-        "2016": 1,
-        "2017": 1.7,
-        "2018": 5.9,
-        "2019": 2.3,
-        "2020": 2.8,
-        "2021": 3.8,
-        "2022": 6.6,
-        "2023": 6.9
-      },
       "population": {
         "2013": 4364180,
         "2014": 4420713,
@@ -757,10 +585,6 @@
     "7": {
       "regionId": 7,
       "housingBurden": {
-        "2009": 106.22,
-        "2010": 107.23,
-        "2011": 108.17,
-        "2012": 109.04,
         "2013": 112.39,
         "2014": 115.41,
         "2015": 118.17,
@@ -812,19 +636,6 @@
         "2022": 1287438109,
         "2023": 1381172064
       },
-      "inflation": {
-        "2013": 4.2,
-        "2014": 4.7,
-        "2015": 1.2,
-        "2016": 1.8,
-        "2017": 2.5,
-        "2018": 5.7,
-        "2019": 1.2,
-        "2020": 1.5,
-        "2021": 1.9,
-        "2022": 6.6,
-        "2023": 5.1
-      },
       "population": {
         "2013": 5736531,
         "2014": 5841225,
@@ -842,10 +653,6 @@
     "8": {
       "regionId": 8,
       "housingBurden": {
-        "2009": 76.79,
-        "2010": 81.17,
-        "2011": 85.47,
-        "2012": 89.71,
         "2013": 89.89,
         "2014": 90.06,
         "2015": 90.21,
@@ -897,19 +704,6 @@
         "2022": 492180254,
         "2023": 523561133
       },
-      "inflation": {
-        "2013": 4.1,
-        "2014": 6.5,
-        "2015": 0.7,
-        "2016": 1.1,
-        "2017": 3.4,
-        "2018": 5.6,
-        "2019": 1.8,
-        "2020": 2.1,
-        "2021": 4.3,
-        "2022": 6.6,
-        "2023": 4.4
-      },
       "population": {
         "2013": 4304619,
         "2014": 4372384,
@@ -927,10 +721,6 @@
     "9": {
       "regionId": 9,
       "housingBurden": {
-        "2009": 81.89,
-        "2010": 80.18,
-        "2011": 78.6,
-        "2012": 77.13,
         "2013": 75.54,
         "2014": 74.12,
         "2015": 72.83,
@@ -982,19 +772,6 @@
         "2022": 427670777,
         "2023": 447320967
       },
-      "inflation": {
-        "2013": 3.6,
-        "2014": 4.3,
-        "2015": 1.8,
-        "2016": 2.1,
-        "2017": 3,
-        "2018": 6.2,
-        "2019": 1,
-        "2020": 2,
-        "2021": 2.9,
-        "2022": 7,
-        "2023": 5.7
-      },
       "population": {
         "2013": 3540811,
         "2014": 3585297,
@@ -1012,10 +789,6 @@
     "10": {
       "regionId": 10,
       "housingBurden": {
-        "2009": 85.89,
-        "2010": 88.08,
-        "2011": 90.11,
-        "2012": 92.01,
         "2013": 91.37,
         "2014": 90.81,
         "2015": 90.29,
@@ -1067,19 +840,6 @@
         "2022": 935273521,
         "2023": 984750304
       },
-      "inflation": {
-        "2013": 4.2,
-        "2014": 3.4,
-        "2015": 1.7,
-        "2016": 2.4,
-        "2017": 3,
-        "2018": 5.3,
-        "2019": 3.2,
-        "2020": 2.2,
-        "2021": 3.9,
-        "2022": 5.8,
-        "2023": 6
-      },
       "population": {
         "2013": 4532510,
         "2014": 4610906,
@@ -1097,10 +857,6 @@
     "11": {
       "regionId": 11,
       "housingBurden": {
-        "2009": 97.04,
-        "2010": 94.65,
-        "2011": 92.51,
-        "2012": 90.61,
         "2013": 92.33,
         "2014": 93.8,
         "2015": 96.07,
@@ -1152,19 +908,6 @@
         "2022": 954232421,
         "2023": 1018200795
       },
-      "inflation": {
-        "2013": 2.4,
-        "2014": 2.3,
-        "2015": 2,
-        "2016": 1.6,
-        "2017": 3.1,
-        "2018": 5.6,
-        "2019": 2.3,
-        "2020": 1.8,
-        "2021": 3.5,
-        "2022": 7.4,
-        "2023": 6.3
-      },
       "population": {
         "2013": 4723416,
         "2014": 4808367,
@@ -1182,10 +925,6 @@
     "12": {
       "regionId": 12,
       "housingBurden": {
-        "2009": 67.69,
-        "2010": 70.99,
-        "2011": 74.13,
-        "2012": 77.12,
         "2013": 78.56,
         "2014": 79.86,
         "2015": 81.04,
@@ -1237,19 +976,6 @@
         "2022": 503656063,
         "2023": 521184984
       },
-      "inflation": {
-        "2013": 2.9,
-        "2014": 4.7,
-        "2015": 1,
-        "2016": 2.3,
-        "2017": 2,
-        "2018": 6.2,
-        "2019": 2.2,
-        "2020": 3.2,
-        "2021": 5.3,
-        "2022": 5.6,
-        "2023": 5.6
-      },
       "population": {
         "2013": 3908178,
         "2014": 3980846,
@@ -1267,10 +993,6 @@
     "13": {
       "regionId": 13,
       "housingBurden": {
-        "2009": 177.44,
-        "2010": 176.47,
-        "2011": 175.52,
-        "2012": 174.61,
         "2013": 176.08,
         "2014": 177.45,
         "2015": 178.72,
@@ -1322,19 +1044,6 @@
         "2022": 6268351531,
         "2023": 6574340155
       },
-      "inflation": {
-        "2013": 1.6,
-        "2014": 2.9,
-        "2015": -0.1,
-        "2016": 0.6,
-        "2017": 3.7,
-        "2018": 5.5,
-        "2019": 2.4,
-        "2020": 1.6,
-        "2021": 2.7,
-        "2022": 5.1,
-        "2023": 6.2
-      },
       "population": {
         "2013": 12468742,
         "2014": 12672997,
@@ -1352,10 +1061,6 @@
     "14": {
       "regionId": 14,
       "housingBurden": {
-        "2009": 147.54,
-        "2010": 140.07,
-        "2011": 133.41,
-        "2012": 127.43,
         "2013": 127.1,
         "2014": 126.79,
         "2015": 126.49,
@@ -1407,19 +1112,6 @@
         "2022": 337753055,
         "2023": 361078914
       },
-      "inflation": {
-        "2013": 2.9,
-        "2014": 3.9,
-        "2015": 1,
-        "2016": 1.6,
-        "2017": 1.9,
-        "2018": 3.7,
-        "2019": 2.3,
-        "2020": 2,
-        "2021": 3.9,
-        "2022": 6.4,
-        "2023": 4.5
-      },
       "population": {
         "2013": 1679950,
         "2014": 1700978,
@@ -1437,10 +1129,6 @@
     "15": {
       "regionId": 15,
       "housingBurden": {
-        "2009": 86.02,
-        "2010": 85.09,
-        "2011": 84.23,
-        "2012": 83.43,
         "2013": 83.45,
         "2014": 83.46,
         "2015": 83.48,
@@ -1492,19 +1180,6 @@
         "2022": 280267918,
         "2023": 292227757
       },
-      "inflation": {
-        "2013": 3.6,
-        "2014": 4.1,
-        "2015": 2,
-        "2016": 1.8,
-        "2017": 3.4,
-        "2018": 7.1,
-        "2019": 4.1,
-        "2020": 2.9,
-        "2021": 2.6,
-        "2022": 3.8,
-        "2023": 6.3
-      },
       "population": {
         "2013": 4034104,
         "2014": 4153627,
@@ -1522,10 +1197,6 @@
     "16": {
       "regionId": 16,
       "housingBurden": {
-        "2009": 68.84,
-        "2010": 72.77,
-        "2011": 79.13,
-        "2012": 79.13,
         "2013": 82.74,
         "2014": 86.16,
         "2015": 89.4,
@@ -1577,19 +1248,6 @@
         "2022": 323893245,
         "2023": 339650679
       },
-      "inflation": {
-        "2013": 2.4,
-        "2014": 4.1,
-        "2015": 2.5,
-        "2016": 1.3,
-        "2017": 2,
-        "2018": 4.1,
-        "2019": 2.1,
-        "2020": 3.7,
-        "2021": 4.1,
-        "2022": 6.1,
-        "2023": 5.5
-      },
       "population": {
         "2013": 2529715,
         "2014": 2563212,
@@ -1607,10 +1265,6 @@
     "17": {
       "regionId": 17,
       "housingBurden": {
-        "2009": 88.16,
-        "2010": 87.69,
-        "2011": 86.91,
-        "2012": 86.91,
         "2013": 85.45,
         "2014": 94.2,
         "2015": 83.1,
@@ -1662,19 +1316,6 @@
         "2022": 392967267,
         "2023": 411434973
       },
-      "inflation": {
-        "2013": 2.2,
-        "2014": 3.6,
-        "2015": 1.4,
-        "2016": 2,
-        "2017": 2.2,
-        "2018": 5.1,
-        "2019": 3.9,
-        "2020": 3.9,
-        "2021": 4.5,
-        "2022": 6.1,
-        "2023": 6.9
-      },
       "population": {
         "2013": 2875884,
         "2014": 2919622,
@@ -1693,62 +1334,6 @@
   "aggregates": {
     "housingBurden": {
       "allValid": [
-        {
-          "year": 2009,
-          "simpleMean": 98.4488,
-          "median": 91.7,
-          "min": {
-            "regionId": 12,
-            "value": 67.69
-          },
-          "max": {
-            "regionId": 13,
-            "value": 177.44
-          },
-          "n": 17
-        },
-        {
-          "year": 2010,
-          "simpleMean": 98.7088,
-          "median": 93.45,
-          "min": {
-            "regionId": 12,
-            "value": 70.99
-          },
-          "max": {
-            "regionId": 13,
-            "value": 176.47
-          },
-          "n": 17
-        },
-        {
-          "year": 2011,
-          "simpleMean": 99.1312,
-          "median": 92.51,
-          "min": {
-            "regionId": 12,
-            "value": 74.13
-          },
-          "max": {
-            "regionId": 13,
-            "value": 175.52
-          },
-          "n": 17
-        },
-        {
-          "year": 2012,
-          "simpleMean": 99.2582,
-          "median": 92.01,
-          "min": {
-            "regionId": 2,
-            "value": 73.08
-          },
-          "max": {
-            "regionId": 13,
-            "value": 174.61
-          },
-          "n": 17
-        },
         {
           "year": 2013,
           "simpleMean": 99.0594,
@@ -1902,218 +1487,6 @@
             "value": 174.43
           },
           "n": 17
-        }
-      ],
-      "exclNcr": [
-        {
-          "year": 2009,
-          "simpleMean": 93.5119,
-          "median": 89.93,
-          "min": {
-            "regionId": 12,
-            "value": 67.69
-          },
-          "max": {
-            "regionId": 14,
-            "value": 147.54
-          },
-          "n": 16
-        },
-        {
-          "year": 2010,
-          "simpleMean": 93.8488,
-          "median": 90.765,
-          "min": {
-            "regionId": 12,
-            "value": 70.99
-          },
-          "max": {
-            "regionId": 14,
-            "value": 140.07
-          },
-          "n": 16
-        },
-        {
-          "year": 2011,
-          "simpleMean": 94.3569,
-          "median": 91.31,
-          "min": {
-            "regionId": 12,
-            "value": 74.13
-          },
-          "max": {
-            "regionId": 14,
-            "value": 133.41
-          },
-          "n": 16
-        },
-        {
-          "year": 2012,
-          "simpleMean": 94.5488,
-          "median": 91.31,
-          "min": {
-            "regionId": 2,
-            "value": 73.08
-          },
-          "max": {
-            "regionId": 14,
-            "value": 127.43
-          },
-          "n": 16
-        },
-        {
-          "year": 2013,
-          "simpleMean": 94.2456,
-          "median": 91.85,
-          "min": {
-            "regionId": 2,
-            "value": 73.46
-          },
-          "max": {
-            "regionId": 14,
-            "value": 127.1
-          },
-          "n": 16
-        },
-        {
-          "year": 2014,
-          "simpleMean": 94.4694,
-          "median": 90.755,
-          "min": {
-            "regionId": 2,
-            "value": 73.8
-          },
-          "max": {
-            "regionId": 14,
-            "value": 126.79
-          },
-          "n": 16
-        },
-        {
-          "year": 2015,
-          "simpleMean": 93.7438,
-          "median": 90.025,
-          "min": {
-            "regionId": 9,
-            "value": 72.83
-          },
-          "max": {
-            "regionId": 14,
-            "value": 126.49
-          },
-          "n": 16
-        },
-        {
-          "year": 2016,
-          "simpleMean": 92.105,
-          "median": 90.97,
-          "min": {
-            "regionId": 9,
-            "value": 70.8
-          },
-          "max": {
-            "regionId": 7,
-            "value": 118.02
-          },
-          "n": 16
-        },
-        {
-          "year": 2017,
-          "simpleMean": 91.4894,
-          "median": 90.88,
-          "min": {
-            "regionId": 9,
-            "value": 68.98
-          },
-          "max": {
-            "regionId": 7,
-            "value": 117.91
-          },
-          "n": 16
-        },
-        {
-          "year": 2018,
-          "simpleMean": 90.1631,
-          "median": 92.155,
-          "min": {
-            "regionId": 9,
-            "value": 67.34
-          },
-          "max": {
-            "regionId": 7,
-            "value": 117.82
-          },
-          "n": 16
-        },
-        {
-          "year": 2019,
-          "simpleMean": 96.7513,
-          "median": 96.44,
-          "min": {
-            "regionId": 15,
-            "value": 71.2
-          },
-          "max": {
-            "regionId": 7,
-            "value": 126.04
-          },
-          "n": 16
-        },
-        {
-          "year": 2020,
-          "simpleMean": 103.03,
-          "median": 101.1,
-          "min": {
-            "regionId": 15,
-            "value": 73.65
-          },
-          "max": {
-            "regionId": 7,
-            "value": 134.64
-          },
-          "n": 16
-        },
-        {
-          "year": 2021,
-          "simpleMean": 109.8394,
-          "median": 105.515,
-          "min": {
-            "regionId": 15,
-            "value": 75.87
-          },
-          "max": {
-            "regionId": 7,
-            "value": 143.64
-          },
-          "n": 16
-        },
-        {
-          "year": 2022,
-          "simpleMean": 104.4881,
-          "median": 101.505,
-          "min": {
-            "regionId": 15,
-            "value": 82.88
-          },
-          "max": {
-            "regionId": 7,
-            "value": 132.43
-          },
-          "n": 16
-        },
-        {
-          "year": 2023,
-          "simpleMean": 104.4881,
-          "median": 101.505,
-          "min": {
-            "regionId": 15,
-            "value": 82.88
-          },
-          "max": {
-            "regionId": 7,
-            "value": 132.43
-          },
-          "n": 16
         }
       ]
     },
@@ -2273,162 +1646,6 @@
           },
           "n": 16
         }
-      ],
-      "exclNcr": [
-        {
-          "year": 2013,
-          "simpleMean": 89924.7333,
-          "median": 82953,
-          "min": {
-            "regionId": 15,
-            "value": 41111
-          },
-          "max": {
-            "regionId": 4,
-            "value": 134961
-          },
-          "n": 15
-        },
-        {
-          "year": 2014,
-          "simpleMean": 97710.4,
-          "median": 89298,
-          "min": {
-            "regionId": 15,
-            "value": 43123
-          },
-          "max": {
-            "regionId": 4,
-            "value": 142957
-          },
-          "n": 15
-        },
-        {
-          "year": 2015,
-          "simpleMean": 100508.4667,
-          "median": 90671,
-          "min": {
-            "regionId": 15,
-            "value": 40537
-          },
-          "max": {
-            "regionId": 4,
-            "value": 144351
-          },
-          "n": 15
-        },
-        {
-          "year": 2016,
-          "simpleMean": 107182.7333,
-          "median": 95562,
-          "min": {
-            "regionId": 15,
-            "value": 42391
-          },
-          "max": {
-            "regionId": 4,
-            "value": 149661
-          },
-          "n": 15
-        },
-        {
-          "year": 2017,
-          "simpleMean": 116000.6,
-          "median": 102914,
-          "min": {
-            "regionId": 15,
-            "value": 47404
-          },
-          "max": {
-            "regionId": 4,
-            "value": 160625
-          },
-          "n": 15
-        },
-        {
-          "year": 2018,
-          "simpleMean": 126449.4,
-          "median": 110783,
-          "min": {
-            "regionId": 15,
-            "value": 51898
-          },
-          "max": {
-            "regionId": 4,
-            "value": 175563
-          },
-          "n": 15
-        },
-        {
-          "year": 2019,
-          "simpleMean": 131960.8667,
-          "median": 117302,
-          "min": {
-            "regionId": 15,
-            "value": 55039
-          },
-          "max": {
-            "regionId": 4,
-            "value": 182040
-          },
-          "n": 15
-        },
-        {
-          "year": 2020,
-          "simpleMean": 121436.8,
-          "median": 107629,
-          "min": {
-            "regionId": 15,
-            "value": 55107
-          },
-          "max": {
-            "regionId": 10,
-            "value": 171498
-          },
-          "n": 15
-        },
-        {
-          "year": 2021,
-          "simpleMean": 131178.8,
-          "median": 119142,
-          "min": {
-            "regionId": 15,
-            "value": 59036
-          },
-          "max": {
-            "regionId": 10,
-            "value": 186990
-          },
-          "n": 15
-        },
-        {
-          "year": 2022,
-          "simpleMean": 148159.4667,
-          "median": 139512,
-          "min": {
-            "regionId": 15,
-            "value": 66432
-          },
-          "max": {
-            "regionId": 10,
-            "value": 208773
-          },
-          "n": 15
-        },
-        {
-          "year": 2023,
-          "simpleMean": 161832.1333,
-          "median": 143913,
-          "min": {
-            "regionId": 15,
-            "value": 72453
-          },
-          "max": {
-            "regionId": 10,
-            "value": 227807
-          },
-          "n": 15
-        }
       ]
     },
     "realGrdp": {
@@ -2586,476 +1803,6 @@
             "value": 6574340155
           },
           "n": 17
-        }
-      ],
-      "exclNcr": [
-        {
-          "year": 2013,
-          "simpleMean": 557174057.8125,
-          "median": 356125800.5,
-          "min": {
-            "regionId": 15,
-            "value": 178542938
-          },
-          "max": {
-            "regionId": 4,
-            "value": 1942476533
-          },
-          "n": 16
-        },
-        {
-          "year": 2014,
-          "simpleMean": 594945739.625,
-          "median": 377573059,
-          "min": {
-            "regionId": 15,
-            "value": 189848311
-          },
-          "max": {
-            "regionId": 4,
-            "value": 2054936917
-          },
-          "n": 16
-        },
-        {
-          "year": 2015,
-          "simpleMean": 632864615.1875,
-          "median": 404534030.5,
-          "min": {
-            "regionId": 15,
-            "value": 191818068
-          },
-          "max": {
-            "regionId": 4,
-            "value": 2196313576
-          },
-          "n": 16
-        },
-        {
-          "year": 2016,
-          "simpleMean": 677911527.75,
-          "median": 432907436.5,
-          "min": {
-            "regionId": 15,
-            "value": 198444393
-          },
-          "max": {
-            "regionId": 4,
-            "value": 2346818115
-          },
-          "n": 16
-        },
-        {
-          "year": 2017,
-          "simpleMean": 729268565.4375,
-          "median": 456671096.5,
-          "min": {
-            "regionId": 15,
-            "value": 218512906
-          },
-          "max": {
-            "regionId": 4,
-            "value": 2527658901
-          },
-          "n": 16
-        },
-        {
-          "year": 2018,
-          "simpleMean": 778171883,
-          "median": 488159692,
-          "min": {
-            "regionId": 15,
-            "value": 235393060
-          },
-          "max": {
-            "regionId": 4,
-            "value": 2706994745
-          },
-          "n": 16
-        },
-        {
-          "year": 2019,
-          "simpleMean": 822413509.625,
-          "median": 517461983.5,
-          "min": {
-            "regionId": 15,
-            "value": 249157465
-          },
-          "max": {
-            "regionId": 4,
-            "value": 2831599919
-          },
-          "n": 16
-        },
-        {
-          "year": 2020,
-          "simpleMean": 746119505.125,
-          "median": 483509045.5,
-          "min": {
-            "regionId": 15,
-            "value": 244524738
-          },
-          "max": {
-            "regionId": 4,
-            "value": 2534444265
-          },
-          "n": 16
-        },
-        {
-          "year": 2021,
-          "simpleMean": 793404066.8125,
-          "median": 506350282.5,
-          "min": {
-            "regionId": 15,
-            "value": 262884259
-          },
-          "max": {
-            "regionId": 4,
-            "value": 2728935837
-          },
-          "n": 16
-        },
-        {
-          "year": 2022,
-          "simpleMean": 854828322.5,
-          "median": 543630004.5,
-          "min": {
-            "regionId": 15,
-            "value": 280267918
-          },
-          "max": {
-            "regionId": 4,
-            "value": 2942514950
-          },
-          "n": 16
-        },
-        {
-          "year": 2023,
-          "simpleMean": 904838630.4375,
-          "median": 566950498.5,
-          "min": {
-            "regionId": 15,
-            "value": 292227757
-          },
-          "max": {
-            "regionId": 4,
-            "value": 3095255701
-          },
-          "n": 16
-        }
-      ]
-    },
-    "inflation": {
-      "allValid": [
-        {
-          "year": 2013,
-          "simpleMean": 2.9706,
-          "median": 2.9,
-          "min": {
-            "regionId": 13,
-            "value": 1.6
-          },
-          "max": {
-            "regionId": 7,
-            "value": 4.2
-          },
-          "n": 17
-        },
-        {
-          "year": 2014,
-          "simpleMean": 3.9706,
-          "median": 4,
-          "min": {
-            "regionId": 11,
-            "value": 2.3
-          },
-          "max": {
-            "regionId": 8,
-            "value": 6.5
-          },
-          "n": 17
-        },
-        {
-          "year": 2015,
-          "simpleMean": 1.1059,
-          "median": 1,
-          "min": {
-            "regionId": 13,
-            "value": -0.1
-          },
-          "max": {
-            "regionId": 16,
-            "value": 2.5
-          },
-          "n": 17
-        },
-        {
-          "year": 2016,
-          "simpleMean": 1.5118,
-          "median": 1.6,
-          "min": {
-            "regionId": 13,
-            "value": 0.6
-          },
-          "max": {
-            "regionId": 10,
-            "value": 2.4
-          },
-          "n": 17
-        },
-        {
-          "year": 2017,
-          "simpleMean": 2.5647,
-          "median": 2.5,
-          "min": {
-            "regionId": 5,
-            "value": 1.3
-          },
-          "max": {
-            "regionId": 13,
-            "value": 3.7
-          },
-          "n": 17
-        },
-        {
-          "year": 2018,
-          "simpleMean": 5.4353,
-          "median": 5.6,
-          "min": {
-            "regionId": 3,
-            "value": 3.2
-          },
-          "max": {
-            "regionId": 15,
-            "value": 7.1
-          },
-          "n": 17
-        },
-        {
-          "year": 2019,
-          "simpleMean": 2.4235,
-          "median": 2.3,
-          "min": {
-            "regionId": 9,
-            "value": 1
-          },
-          "max": {
-            "regionId": 15,
-            "value": 4.1
-          },
-          "n": 17
-        },
-        {
-          "year": 2020,
-          "simpleMean": 2.6,
-          "median": 2.5,
-          "min": {
-            "regionId": 7,
-            "value": 1.5
-          },
-          "max": {
-            "regionId": 5,
-            "value": 4.2
-          },
-          "n": 17
-        },
-        {
-          "year": 2021,
-          "simpleMean": 4.0529,
-          "median": 4,
-          "min": {
-            "regionId": 7,
-            "value": 1.9
-          },
-          "max": {
-            "regionId": 2,
-            "value": 6.2
-          },
-          "n": 17
-        },
-        {
-          "year": 2022,
-          "simpleMean": 5.9529,
-          "median": 6.1,
-          "min": {
-            "regionId": 15,
-            "value": 3.8
-          },
-          "max": {
-            "regionId": 11,
-            "value": 7.4
-          },
-          "n": 17
-        },
-        {
-          "year": 2023,
-          "simpleMean": 5.7471,
-          "median": 5.8,
-          "min": {
-            "regionId": 8,
-            "value": 4.4
-          },
-          "max": {
-            "regionId": 3,
-            "value": 6.9
-          },
-          "n": 17
-        }
-      ],
-      "exclNcr": [
-        {
-          "year": 2013,
-          "simpleMean": 3.0563,
-          "median": 2.95,
-          "min": {
-            "regionId": 1,
-            "value": 1.9
-          },
-          "max": {
-            "regionId": 7,
-            "value": 4.2
-          },
-          "n": 16
-        },
-        {
-          "year": 2014,
-          "simpleMean": 4.0375,
-          "median": 4.05,
-          "min": {
-            "regionId": 11,
-            "value": 2.3
-          },
-          "max": {
-            "regionId": 8,
-            "value": 6.5
-          },
-          "n": 16
-        },
-        {
-          "year": 2015,
-          "simpleMean": 1.1813,
-          "median": 1.1,
-          "min": {
-            "regionId": 4,
-            "value": 0.2
-          },
-          "max": {
-            "regionId": 16,
-            "value": 2.5
-          },
-          "n": 16
-        },
-        {
-          "year": 2016,
-          "simpleMean": 1.5688,
-          "median": 1.65,
-          "min": {
-            "regionId": 1,
-            "value": 0.8
-          },
-          "max": {
-            "regionId": 10,
-            "value": 2.4
-          },
-          "n": 16
-        },
-        {
-          "year": 2017,
-          "simpleMean": 2.4938,
-          "median": 2.45,
-          "min": {
-            "regionId": 5,
-            "value": 1.3
-          },
-          "max": {
-            "regionId": 8,
-            "value": 3.4
-          },
-          "n": 16
-        },
-        {
-          "year": 2018,
-          "simpleMean": 5.4312,
-          "median": 5.6,
-          "min": {
-            "regionId": 3,
-            "value": 3.2
-          },
-          "max": {
-            "regionId": 15,
-            "value": 7.1
-          },
-          "n": 16
-        },
-        {
-          "year": 2019,
-          "simpleMean": 2.425,
-          "median": 2.3,
-          "min": {
-            "regionId": 9,
-            "value": 1
-          },
-          "max": {
-            "regionId": 15,
-            "value": 4.1
-          },
-          "n": 16
-        },
-        {
-          "year": 2020,
-          "simpleMean": 2.6625,
-          "median": 2.55,
-          "min": {
-            "regionId": 7,
-            "value": 1.5
-          },
-          "max": {
-            "regionId": 5,
-            "value": 4.2
-          },
-          "n": 16
-        },
-        {
-          "year": 2021,
-          "simpleMean": 4.1375,
-          "median": 4.05,
-          "min": {
-            "regionId": 7,
-            "value": 1.9
-          },
-          "max": {
-            "regionId": 2,
-            "value": 6.2
-          },
-          "n": 16
-        },
-        {
-          "year": 2022,
-          "simpleMean": 6.0063,
-          "median": 6.1,
-          "min": {
-            "regionId": 15,
-            "value": 3.8
-          },
-          "max": {
-            "regionId": 11,
-            "value": 7.4
-          },
-          "n": 16
-        },
-        {
-          "year": 2023,
-          "simpleMean": 5.7188,
-          "median": 5.75,
-          "min": {
-            "regionId": 8,
-            "value": 4.4
-          },
-          "max": {
-            "regionId": 3,
-            "value": 6.9
-          },
-          "n": 16
         }
       ]
     },
@@ -3215,162 +1962,6 @@
           },
           "n": 17
         }
-      ],
-      "exclNcr": [
-        {
-          "year": 2013,
-          "simpleMean": 5039536.25,
-          "median": 4334399.5,
-          "min": {
-            "regionId": 14,
-            "value": 1679950
-          },
-          "max": {
-            "regionId": 4,
-            "value": 13692786
-          },
-          "n": 16
-        },
-        {
-          "year": 2014,
-          "simpleMean": 5132016.0625,
-          "median": 4396548.5,
-          "min": {
-            "regionId": 14,
-            "value": 1700978
-          },
-          "max": {
-            "regionId": 4,
-            "value": 14053780
-          },
-          "n": 16
-        },
-        {
-          "year": 2015,
-          "simpleMean": 5224495.9375,
-          "median": 4458698.5,
-          "min": {
-            "regionId": 14,
-            "value": 1722006
-          },
-          "max": {
-            "regionId": 4,
-            "value": 14414774
-          },
-          "n": 16
-        },
-        {
-          "year": 2016,
-          "simpleMean": 5314452.375,
-          "median": 4494750.5,
-          "min": {
-            "regionId": 14,
-            "value": 1737137
-          },
-          "max": {
-            "regionId": 4,
-            "value": 14770828
-          },
-          "n": 16
-        },
-        {
-          "year": 2017,
-          "simpleMean": 5404408.5625,
-          "median": 4560232,
-          "min": {
-            "regionId": 14,
-            "value": 1752268
-          },
-          "max": {
-            "regionId": 4,
-            "value": 15126881
-          },
-          "n": 16
-        },
-        {
-          "year": 2018,
-          "simpleMean": 5494365.0625,
-          "median": 4652750,
-          "min": {
-            "regionId": 14,
-            "value": 1767398
-          },
-          "max": {
-            "regionId": 4,
-            "value": 15482935
-          },
-          "n": 16
-        },
-        {
-          "year": 2019,
-          "simpleMean": 5584321.25,
-          "median": 4745267,
-          "min": {
-            "regionId": 14,
-            "value": 1782529
-          },
-          "max": {
-            "regionId": 4,
-            "value": 15838988
-          },
-          "n": 16
-        },
-        {
-          "year": 2020,
-          "simpleMean": 5674277.6875,
-          "median": 4837784,
-          "min": {
-            "regionId": 14,
-            "value": 1797660
-          },
-          "max": {
-            "regionId": 4,
-            "value": 16195042
-          },
-          "n": 16
-        },
-        {
-          "year": 2021,
-          "simpleMean": 5721662.75,
-          "median": 4912606,
-          "min": {
-            "regionId": 14,
-            "value": 1800491
-          },
-          "max": {
-            "regionId": 4,
-            "value": 16379590
-          },
-          "n": 16
-        },
-        {
-          "year": 2022,
-          "simpleMean": 5769047.6875,
-          "median": 4948443.5,
-          "min": {
-            "regionId": 14,
-            "value": 1803322
-          },
-          "max": {
-            "regionId": 4,
-            "value": 16564138
-          },
-          "n": 16
-        },
-        {
-          "year": 2023,
-          "simpleMean": 5816432.5,
-          "median": 4984280.5,
-          "min": {
-            "regionId": 14,
-            "value": 1806154
-          },
-          "max": {
-            "regionId": 4,
-            "value": 16748686
-          },
-          "n": 16
-        }
       ]
     }
   },
@@ -3380,37 +1971,22 @@
         "metric": "grdpPerCapita",
         "scope": "pooled-2013-2023",
         "year": null,
-        "rAllValid": 0.8246,
-        "nAllValid": 176,
-        "rExclNcr": 0.6142,
-        "nExclNcr": 165
+        "r": 0.8246,
+        "n": 176
       },
       {
         "metric": "realGrdp",
         "scope": "pooled-2013-2023",
         "year": null,
-        "rAllValid": 0.8356,
-        "nAllValid": 187,
-        "rExclNcr": 0.6195,
-        "nExclNcr": 176
-      },
-      {
-        "metric": "inflation",
-        "scope": "pooled-2013-2023",
-        "year": null,
-        "rAllValid": -0.0072,
-        "nAllValid": 187,
-        "rExclNcr": 0.0883,
-        "nExclNcr": 176
+        "r": 0.8356,
+        "n": 187
       },
       {
         "metric": "population",
         "scope": "pooled-2013-2023",
         "year": null,
-        "rAllValid": 0.652,
-        "nAllValid": 187,
-        "rExclNcr": 0.4986,
-        "nExclNcr": 176
+        "r": 0.652,
+        "n": 187
       }
     ],
     "byYear": {
@@ -3419,37 +1995,22 @@
           "metric": "grdpPerCapita",
           "scope": "year",
           "year": 2013,
-          "rAllValid": 0.8948,
-          "nAllValid": 16,
-          "rExclNcr": 0.6811,
-          "nExclNcr": 15
+          "r": 0.8948,
+          "n": 16
         },
         {
           "metric": "realGrdp",
           "scope": "year",
           "year": 2013,
-          "rAllValid": 0.861,
-          "nAllValid": 17,
-          "rExclNcr": 0.5553,
-          "nExclNcr": 16
-        },
-        {
-          "metric": "inflation",
-          "scope": "year",
-          "year": 2013,
-          "rAllValid": -0.4078,
-          "nAllValid": 17,
-          "rExclNcr": -0.0958,
-          "nExclNcr": 16
+          "r": 0.861,
+          "n": 17
         },
         {
           "metric": "population",
           "scope": "year",
           "year": 2013,
-          "rAllValid": 0.6556,
-          "nAllValid": 17,
-          "rExclNcr": 0.4668,
-          "nExclNcr": 16
+          "r": 0.6556,
+          "n": 17
         }
       ],
       "2014": [
@@ -3457,37 +2018,22 @@
           "metric": "grdpPerCapita",
           "scope": "year",
           "year": 2014,
-          "rAllValid": 0.9002,
-          "nAllValid": 16,
-          "rExclNcr": 0.6814,
-          "nExclNcr": 15
+          "r": 0.9002,
+          "n": 16
         },
         {
           "metric": "realGrdp",
           "scope": "year",
           "year": 2014,
-          "rAllValid": 0.8599,
-          "nAllValid": 17,
-          "rExclNcr": 0.5313,
-          "nExclNcr": 16
-        },
-        {
-          "metric": "inflation",
-          "scope": "year",
-          "year": 2014,
-          "rAllValid": -0.3501,
-          "nAllValid": 17,
-          "rExclNcr": -0.1829,
-          "nExclNcr": 16
+          "r": 0.8599,
+          "n": 17
         },
         {
           "metric": "population",
           "scope": "year",
           "year": 2014,
-          "rAllValid": 0.6311,
-          "nAllValid": 17,
-          "rExclNcr": 0.4241,
-          "nExclNcr": 16
+          "r": 0.6311,
+          "n": 17
         }
       ],
       "2015": [
@@ -3495,37 +2041,22 @@
           "metric": "grdpPerCapita",
           "scope": "year",
           "year": 2015,
-          "rAllValid": 0.9047,
-          "nAllValid": 16,
-          "rExclNcr": 0.6975,
-          "nExclNcr": 15
+          "r": 0.9047,
+          "n": 16
         },
         {
           "metric": "realGrdp",
           "scope": "year",
           "year": 2015,
-          "rAllValid": 0.8618,
-          "nAllValid": 17,
-          "rExclNcr": 0.5362,
-          "nExclNcr": 16
-        },
-        {
-          "metric": "inflation",
-          "scope": "year",
-          "year": 2015,
-          "rAllValid": -0.5016,
-          "nAllValid": 17,
-          "rExclNcr": -0.3095,
-          "nExclNcr": 16
+          "r": 0.8618,
+          "n": 17
         },
         {
           "metric": "population",
           "scope": "year",
           "year": 2015,
-          "rAllValid": 0.6291,
-          "nAllValid": 17,
-          "rExclNcr": 0.4255,
-          "nExclNcr": 16
+          "r": 0.6291,
+          "n": 17
         }
       ],
       "2016": [
@@ -3533,37 +2064,22 @@
           "metric": "grdpPerCapita",
           "scope": "year",
           "year": 2016,
-          "rAllValid": 0.9015,
-          "nAllValid": 16,
-          "rExclNcr": 0.7042,
-          "nExclNcr": 15
+          "r": 0.9015,
+          "n": 16
         },
         {
           "metric": "realGrdp",
           "scope": "year",
           "year": 2016,
-          "rAllValid": 0.8807,
-          "nAllValid": 17,
-          "rExclNcr": 0.6228,
-          "nExclNcr": 16
-        },
-        {
-          "metric": "inflation",
-          "scope": "year",
-          "year": 2016,
-          "rAllValid": -0.5167,
-          "nAllValid": 17,
-          "rExclNcr": -0.3144,
-          "nExclNcr": 16
+          "r": 0.8807,
+          "n": 17
         },
         {
           "metric": "population",
           "scope": "year",
           "year": 2016,
-          "rAllValid": 0.6659,
-          "nAllValid": 17,
-          "rExclNcr": 0.5067,
-          "nExclNcr": 16
+          "r": 0.6659,
+          "n": 17
         }
       ],
       "2017": [
@@ -3571,37 +2087,22 @@
           "metric": "grdpPerCapita",
           "scope": "year",
           "year": 2017,
-          "rAllValid": 0.8814,
-          "nAllValid": 16,
-          "rExclNcr": 0.6611,
-          "nExclNcr": 15
+          "r": 0.8814,
+          "n": 16
         },
         {
           "metric": "realGrdp",
           "scope": "year",
           "year": 2017,
-          "rAllValid": 0.8853,
-          "nAllValid": 17,
-          "rExclNcr": 0.6696,
-          "nExclNcr": 16
-        },
-        {
-          "metric": "inflation",
-          "scope": "year",
-          "year": 2017,
-          "rAllValid": 0.2979,
-          "nAllValid": 17,
-          "rExclNcr": -0.0561,
-          "nExclNcr": 16
+          "r": 0.8853,
+          "n": 17
         },
         {
           "metric": "population",
           "scope": "year",
           "year": 2017,
-          "rAllValid": 0.6936,
-          "nAllValid": 17,
-          "rExclNcr": 0.5646,
-          "nExclNcr": 16
+          "r": 0.6936,
+          "n": 17
         }
       ],
       "2018": [
@@ -3609,37 +2110,22 @@
           "metric": "grdpPerCapita",
           "scope": "year",
           "year": 2018,
-          "rAllValid": 0.8604,
-          "nAllValid": 16,
-          "rExclNcr": 0.6715,
-          "nExclNcr": 15
+          "r": 0.8604,
+          "n": 16
         },
         {
           "metric": "realGrdp",
           "scope": "year",
           "year": 2018,
-          "rAllValid": 0.8713,
-          "nAllValid": 17,
-          "rExclNcr": 0.6969,
-          "nExclNcr": 16
-        },
-        {
-          "metric": "inflation",
-          "scope": "year",
-          "year": 2018,
-          "rAllValid": -0.2874,
-          "nAllValid": 17,
-          "rExclNcr": -0.4411,
-          "nExclNcr": 16
+          "r": 0.8713,
+          "n": 17
         },
         {
           "metric": "population",
           "scope": "year",
           "year": 2018,
-          "rAllValid": 0.7069,
-          "nAllValid": 17,
-          "rExclNcr": 0.5882,
-          "nExclNcr": 16
+          "r": 0.7069,
+          "n": 17
         }
       ],
       "2019": [
@@ -3647,37 +2133,22 @@
           "metric": "grdpPerCapita",
           "scope": "year",
           "year": 2019,
-          "rAllValid": 0.8598,
-          "nAllValid": 16,
-          "rExclNcr": 0.6762,
-          "nExclNcr": 15
+          "r": 0.8598,
+          "n": 16
         },
         {
           "metric": "realGrdp",
           "scope": "year",
           "year": 2019,
-          "rAllValid": 0.8718,
-          "nAllValid": 17,
-          "rExclNcr": 0.7016,
-          "nExclNcr": 16
-        },
-        {
-          "metric": "inflation",
-          "scope": "year",
-          "year": 2019,
-          "rAllValid": -0.1557,
-          "nAllValid": 17,
-          "rExclNcr": -0.2209,
-          "nExclNcr": 16
+          "r": 0.8718,
+          "n": 17
         },
         {
           "metric": "population",
           "scope": "year",
           "year": 2019,
-          "rAllValid": 0.6917,
-          "nAllValid": 17,
-          "rExclNcr": 0.569,
-          "nExclNcr": 16
+          "r": 0.6917,
+          "n": 17
         }
       ],
       "2020": [
@@ -3685,37 +2156,22 @@
           "metric": "grdpPerCapita",
           "scope": "year",
           "year": 2020,
-          "rAllValid": 0.8224,
-          "nAllValid": 16,
-          "rExclNcr": 0.5772,
-          "nExclNcr": 15
+          "r": 0.8224,
+          "n": 16
         },
         {
           "metric": "realGrdp",
           "scope": "year",
           "year": 2020,
-          "rAllValid": 0.8543,
-          "nAllValid": 17,
-          "rExclNcr": 0.6711,
-          "nExclNcr": 16
-        },
-        {
-          "metric": "inflation",
-          "scope": "year",
-          "year": 2020,
-          "rAllValid": -0.3487,
-          "nAllValid": 17,
-          "rExclNcr": -0.1729,
-          "nExclNcr": 16
+          "r": 0.8543,
+          "n": 17
         },
         {
           "metric": "population",
           "scope": "year",
           "year": 2020,
-          "rAllValid": 0.6634,
-          "nAllValid": 17,
-          "rExclNcr": 0.5276,
-          "nExclNcr": 16
+          "r": 0.6634,
+          "n": 17
         }
       ],
       "2021": [
@@ -3723,37 +2179,22 @@
           "metric": "grdpPerCapita",
           "scope": "year",
           "year": 2021,
-          "rAllValid": 0.7965,
-          "nAllValid": 16,
-          "rExclNcr": 0.5405,
-          "nExclNcr": 15
+          "r": 0.7965,
+          "n": 16
         },
         {
           "metric": "realGrdp",
           "scope": "year",
           "year": 2021,
-          "rAllValid": 0.8234,
-          "nAllValid": 17,
-          "rExclNcr": 0.6174,
-          "nExclNcr": 16
-        },
-        {
-          "metric": "inflation",
-          "scope": "year",
-          "year": 2021,
-          "rAllValid": -0.2403,
-          "nAllValid": 17,
-          "rExclNcr": -0.0455,
-          "nExclNcr": 16
+          "r": 0.8234,
+          "n": 17
         },
         {
           "metric": "population",
           "scope": "year",
           "year": 2021,
-          "rAllValid": 0.6239,
-          "nAllValid": 17,
-          "rExclNcr": 0.4661,
-          "nExclNcr": 16
+          "r": 0.6239,
+          "n": 17
         }
       ],
       "2022": [
@@ -3761,37 +2202,22 @@
           "metric": "grdpPerCapita",
           "scope": "year",
           "year": 2022,
-          "rAllValid": 0.8415,
-          "nAllValid": 16,
-          "rExclNcr": 0.5626,
-          "nExclNcr": 15
+          "r": 0.8415,
+          "n": 16
         },
         {
           "metric": "realGrdp",
           "scope": "year",
           "year": 2022,
-          "rAllValid": 0.8862,
-          "nAllValid": 17,
-          "rExclNcr": 0.7111,
-          "nExclNcr": 16
-        },
-        {
-          "metric": "inflation",
-          "scope": "year",
-          "year": 2022,
-          "rAllValid": -0.0312,
-          "nAllValid": 17,
-          "rExclNcr": 0.2524,
-          "nExclNcr": 16
+          "r": 0.8862,
+          "n": 17
         },
         {
           "metric": "population",
           "scope": "year",
           "year": 2022,
-          "rAllValid": 0.6915,
-          "nAllValid": 17,
-          "rExclNcr": 0.58,
-          "nExclNcr": 16
+          "r": 0.6915,
+          "n": 17
         }
       ],
       "2023": [
@@ -3799,37 +2225,22 @@
           "metric": "grdpPerCapita",
           "scope": "year",
           "year": 2023,
-          "rAllValid": 0.8399,
-          "nAllValid": 16,
-          "rExclNcr": 0.5575,
-          "nExclNcr": 15
+          "r": 0.8399,
+          "n": 16
         },
         {
           "metric": "realGrdp",
           "scope": "year",
           "year": 2023,
-          "rAllValid": 0.8878,
-          "nAllValid": 17,
-          "rExclNcr": 0.7157,
-          "nExclNcr": 16
-        },
-        {
-          "metric": "inflation",
-          "scope": "year",
-          "year": 2023,
-          "rAllValid": 0.0887,
-          "nAllValid": 17,
-          "rExclNcr": -0.0311,
-          "nExclNcr": 16
+          "r": 0.8878,
+          "n": 17
         },
         {
           "metric": "population",
           "scope": "year",
           "year": 2023,
-          "rAllValid": 0.6889,
-          "nAllValid": 17,
-          "rExclNcr": 0.5764,
-          "nExclNcr": 16
+          "r": 0.6889,
+          "n": 17
         }
       ]
     }
@@ -3841,7 +2252,7 @@
       "title": "Identical 2022 and 2023 Housing Burden Across All 17 Regions",
       "severity": "warning",
       "summary": "2023 housing burden values are identical to 2022 for all 17 regions.",
-      "detail": "Every single region exhibits zero change between 2022 and 2023 in the primary Housing Burden table (17/17 exact matches). Flagged as possibly carried forward from 2022 pending source confirmation.",
+      "detail": "Every region shows zero change between 2022 and 2023 in the primary Housing Burden table (17/17 exact matches). Both years are marked est. pending confirmation of whether 2023 was carried forward from 2022.",
       "affectedMetrics": [
         "housingBurden"
       ],
@@ -3856,8 +2267,8 @@
       "badge": "Ilocos Excluded (GRDPpc)",
       "title": "Ilocos Region GRDP per Capita Placeholder Series (+1/year)",
       "severity": "exclusion",
-      "summary": "Region I (Ilocos) GRDP per capita runs 59,312 to 59,322 (+1/year) and is excluded from GRDPpc charts and statistics.",
-      "detail": "Because strictly +1/year increments indicate placeholder entries, Ilocos is excluded from GRDP per capita charts, simple means (n = 16; n = 15 excl. NCR), and correlations. Ilocos is retained in Real GRDP views, where it exhibits normal annual variation.",
+      "summary": "Region I (Ilocos) GRDP per capita runs 59,312 to 59,322 (+1/year) and is excluded from GRDP per capita charts and averages.",
+      "detail": "Because strictly +1/year increments indicate placeholder entries, Ilocos is excluded from GRDP per capita charts, unweighted means (n = 16), and correlations (n = 176 pooled). Ilocos is retained in Real GRDP views, where it exhibits normal annual variation.",
       "affectedMetrics": [
         "grdpPerCapita"
       ],
@@ -3901,10 +2312,10 @@
     {
       "id": "flag-4",
       "badge": "MIMAROPA 2014 Spike",
-      "title": "MIMAROPA 2014 Single-Year Housing Burden Anomaly",
+      "title": "MIMAROPA 2014 Single-Year Housing Burden Spike",
       "severity": "warning",
       "summary": "MIMAROPA jumps to 94.20 in 2014 vs. 85.45 in 2013 and 83.10 in 2015.",
-      "detail": "This +8.75 / -11.10 reversal is the only sharp single-year spike in a non-FIES benchmark year and is flagged as a potential data-entry anomaly pending source verification.",
+      "detail": "This +8.75 / −11.10 reversal is the only sharp single-year spike in a non-FIES year inside 2013–2023 and is flagged as a potential data-entry anomaly.",
       "affectedMetrics": [
         "housingBurden"
       ],
@@ -3917,11 +2328,11 @@
     },
     {
       "id": "flag-5",
-      "badge": "Repeated Consecutive Values",
-      "title": "Identical Consecutive Housing Burden Values (Caraga, MIMAROPA, BARMM)",
+      "badge": "Repeated 2016–17 Values",
+      "title": "Identical 2016–2017 Housing Burden Values (Caraga, MIMAROPA, BARMM)",
       "severity": "caution",
-      "summary": "Flat two-year repeats appear in Caraga (2011→2012, 2016→2017), MIMAROPA (2011→2012, 2016→2017), and BARMM (2016→2017).",
-      "detail": "Exact repeats: Caraga 79.13 (2011–2012) and 86.68 (2016–2017); MIMAROPA 86.91 (2011–2012) and 83.94 (2016–2017); BARMM 77.91 (2016–2017).",
+      "summary": "Flat two-year repeats appear in 2016→2017 for Caraga (86.68), MIMAROPA (83.94), and BARMM (77.91).",
+      "detail": "Exact two-year repeats inside 2013–2023: Caraga 86.68 (2016–2017), MIMAROPA 83.94 (2016–2017), and BARMM 77.91 (2016–2017).",
       "affectedMetrics": [
         "housingBurden"
       ],
@@ -3931,8 +2342,6 @@
         17
       ],
       "affectedYears": [
-        2011,
-        2012,
         2016,
         2017
       ]
@@ -3942,8 +2351,8 @@
       "badge": "NIR Boundary Mismatch",
       "title": "Post-NIR 2024 Census Boundaries in Population (Regions VI & VII)",
       "severity": "warning",
-      "summary": "Population uses post-NIR boundaries, giving Western Visayas (-40.4%) and Central Visayas (-18.6%) smaller footprints than their pre-NIR Burden & GRDP series.",
-      "detail": "Separating Negros Occidental and Negros Oriental into the Negros Island Region (excluded from the 17-region panel) reduces Western Visayas and Central Visayas population relative to the geographic coverage of their pre-NIR Housing Burden and GRDP accounts.",
+      "summary": "Population uses post-NIR boundaries, giving Western Visayas (−40.4%) and Central Visayas (−18.6%) smaller footprints than their pre-NIR Burden & GRDP series.",
+      "detail": "Separating Negros Occidental and Negros Oriental into the Negros Island Region (excluded from the 17-region panel) reduces Western Visayas and Central Visayas population relative to the pre-NIR boundaries used by Housing Burden, GRDP, and the geographic map.",
       "affectedMetrics": [
         "population"
       ],
@@ -3970,8 +2379,8 @@
       "badge": "Interpolated Inter-Survey Years",
       "title": "FIES 3-Year Windows (Burden) & Census Piecewise Linearity (Population)",
       "severity": "method",
-      "summary": "Intermediate non-survey years are not independent annual observations.",
-      "detail": "Housing burden progresses smoothly within 3-year FIES intervals (2009–2012, 2012–2015, 2015–2018, 2018–2021), and Population is piecewise linearly interpolated between census years (2010, 2015, 2020, 2024).",
+      "summary": "Non-survey years are estimated between benchmark rounds rather than independent annual surveys.",
+      "detail": "Within 2013–2023, FIES survey years are 2015, 2018, and 2021 (solid markers); inter-survey years and 2022–2023 are marked est. (hollow markers). Population is piecewise linearly interpolated between 2015 and 2020 Census benchmarks.",
       "affectedMetrics": [
         "housingBurden",
         "population"
@@ -3984,11 +2393,10 @@
       "badge": "Cross-Sheet Rounding Logged",
       "title": "Cross-Sheet Rounding Discrepancies Resolved in Favor of Primary Sheets",
       "severity": "method",
-      "summary": "36 rounded burden cells (LUZON/VISAYAS/MINDANAO & Sheet13) and 137 rounded inflation cells (Sheet13) are logged; unrounded primary tables are used.",
-      "detail": "Island sheets and Sheet13 contain whole-number rounded Housing Burden entries for 2020–2023 across 10 regions (36 cells), and Sheet13 rounds 137 inflation cells. PerzStat format matches primary tables with 0 discrepancies. All cell-level differences are recorded in DATA_NOTES.md.",
+      "summary": "36 rounded Housing Burden cells (LUZON/VISAYAS/MINDANAO & Sheet13) are logged; unrounded primary tables are used.",
+      "detail": "Island sheets and Sheet13 contain whole-number rounded Housing Burden entries for 2020–2023 across 10 regions (36 cells). PerzStat format matches primary tables with 0 discrepancies across all 561 active cells.",
       "affectedMetrics": [
-        "housingBurden",
-        "inflation"
+        "housingBurden"
       ],
       "affectedRegions": [],
       "affectedYears": [
@@ -4007,48 +2415,30 @@
     },
     {
       "id": "flag-9",
-      "badge": "Negative Value (NCR 2015)",
-      "title": "Negative Regional Inflation Observation (NCR 2015 = -0.1)",
-      "severity": "caution",
-      "summary": "NCR recorded -0.1 regional inflation in 2015—the sole non-positive value in the dataset.",
-      "detail": "Charts keep inflation on a linear axis with an explicit 0 reference line; any log-scale toggle either disables log transform for inflation or displays an explicit notice rather than silently dropping NCR 2015 or producing NaN.",
-      "affectedMetrics": [
-        "inflation"
-      ],
-      "affectedRegions": [
-        13
-      ],
-      "affectedYears": [
-        2015
-      ]
-    },
-    {
-      "id": "flag-10",
-      "badge": "Units As Supplied",
-      "title": "Unstated Units in Source Workbook",
+      "badge": "Confirmed Units",
+      "title": "Confirmed Currency, Price Basis, and Units",
       "severity": "method",
-      "summary": "Housing burden, GRDP per capita, and Real GRDP carry no explicit unit headers in the workbook and are labelled strictly \"as supplied\".",
-      "detail": "2018 ratios between Real GRDP, Population, and GRDP per capita suggest Real GRDP is denominated in thousands of constant 2018 pesos and GRDP per capita in pesos, but units remain labelled \"as supplied\" until confirmed in src/content/thesisConfig.ts.",
+      "summary": "Real GRDP is in thousand Philippine pesos (constant 2018 prices); GRDP per capita is in Philippine pesos (current prices); Population is in persons.",
+      "detail": "Workbook Real GRDP values are stored in thousand pesos (e.g., 4,339,858,704 thousand pesos = ₱4.34 trillion) and formatted consistently across charts and tables.",
       "affectedMetrics": [
-        "housingBurden",
         "grdpPerCapita",
-        "realGrdp"
+        "realGrdp",
+        "population"
       ],
       "affectedRegions": [],
       "affectedYears": []
     },
     {
-      "id": "flag-11",
+      "id": "flag-10",
       "badge": "Unweighted Simple Mean",
-      "title": "National Benchmarks Are Unweighted Simple Means Across Regions",
+      "title": "Regional Averages Are Unweighted Simple Means Across All Valid Regions",
       "severity": "method",
-      "summary": "National averages represent the unweighted arithmetic mean of valid regions (not population-weighted).",
-      "detail": "Simple means give equal weight to each of the 17 regions (16 for GRDP per capita excluding Ilocos; 16 or 15 when excluding NCR) and are labelled explicitly as unweighted regional means on every chart and table.",
+      "summary": "Regional benchmarks represent the unweighted arithmetic mean of valid regions (n = 17; n = 16 for GRDP per capita excluding Ilocos).",
+      "detail": "Simple means give equal weight to each valid Philippine region and are never population-weighted.",
       "affectedMetrics": [
         "housingBurden",
         "grdpPerCapita",
         "realGrdp",
-        "inflation",
         "population"
       ],
       "affectedRegions": [],
@@ -4076,12 +2466,11 @@
       "Sheet13"
     ],
     "primaryCellCounts": {
-      "housingBurden": 255,
+      "housingBurden": 187,
       "grdpPerCapita": 187,
       "realGrdp": 187,
-      "inflation": 187,
       "population": 187,
-      "total": 1003
+      "total": 748
     },
     "dimensionsVerified": true,
     "crossSheetDiscrepancies": {
@@ -4809,1382 +3198,8 @@
           "difference": -0.03
         }
       ],
-      "sheet13Inflation": [
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2013,
-          "regionId": 1,
-          "regionName": "Ilocos Region",
-          "sheetValue": 2,
-          "primaryValue": 1.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2014,
-          "regionId": 1,
-          "regionName": "Ilocos Region",
-          "sheetValue": 4,
-          "primaryValue": 3.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2015,
-          "regionId": 1,
-          "regionName": "Ilocos Region",
-          "sheetValue": 1,
-          "primaryValue": 0.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2016,
-          "regionId": 1,
-          "regionName": "Ilocos Region",
-          "sheetValue": 1,
-          "primaryValue": 0.8,
-          "difference": 0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2019,
-          "regionId": 1,
-          "regionName": "Ilocos Region",
-          "sheetValue": 2,
-          "primaryValue": 2.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2020,
-          "regionId": 1,
-          "regionName": "Ilocos Region",
-          "sheetValue": 3,
-          "primaryValue": 2.5,
-          "difference": 0.5
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2022,
-          "regionId": 1,
-          "regionName": "Ilocos Region",
-          "sheetValue": 6,
-          "primaryValue": 5.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2023,
-          "regionId": 1,
-          "regionName": "Ilocos Region",
-          "sheetValue": 5,
-          "primaryValue": 5.1,
-          "difference": -0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2013,
-          "regionId": 2,
-          "regionName": "Cagayan Valley",
-          "sheetValue": 3,
-          "primaryValue": 3.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2015,
-          "regionId": 2,
-          "regionName": "Cagayan Valley",
-          "sheetValue": 1,
-          "primaryValue": 0.5,
-          "difference": 0.5
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2016,
-          "regionId": 2,
-          "regionName": "Cagayan Valley",
-          "sheetValue": 2,
-          "primaryValue": 1.7,
-          "difference": 0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2017,
-          "regionId": 2,
-          "regionName": "Cagayan Valley",
-          "sheetValue": 2,
-          "primaryValue": 2.4,
-          "difference": -0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2018,
-          "regionId": 2,
-          "regionName": "Cagayan Valley",
-          "sheetValue": 6,
-          "primaryValue": 5.5,
-          "difference": 0.5
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2019,
-          "regionId": 2,
-          "regionName": "Cagayan Valley",
-          "sheetValue": 2,
-          "primaryValue": 2.4,
-          "difference": -0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2020,
-          "regionId": 2,
-          "regionName": "Cagayan Valley",
-          "sheetValue": 3,
-          "primaryValue": 2.5,
-          "difference": 0.5
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2021,
-          "regionId": 2,
-          "regionName": "Cagayan Valley",
-          "sheetValue": 6,
-          "primaryValue": 6.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2022,
-          "regionId": 2,
-          "regionName": "Cagayan Valley",
-          "sheetValue": 5,
-          "primaryValue": 5.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2023,
-          "regionId": 2,
-          "regionName": "Cagayan Valley",
-          "sheetValue": 5,
-          "primaryValue": 4.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2013,
-          "regionId": 3,
-          "regionName": "Central Luzon",
-          "sheetValue": 3,
-          "primaryValue": 2.8,
-          "difference": 0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2014,
-          "regionId": 3,
-          "regionName": "Central Luzon",
-          "sheetValue": 4,
-          "primaryValue": 3.5,
-          "difference": 0.5
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2015,
-          "regionId": 3,
-          "regionName": "Central Luzon",
-          "sheetValue": 0,
-          "primaryValue": 0.3,
-          "difference": -0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2016,
-          "regionId": 3,
-          "regionName": "Central Luzon",
-          "sheetValue": 2,
-          "primaryValue": 1.7,
-          "difference": 0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2017,
-          "regionId": 3,
-          "regionName": "Central Luzon",
-          "sheetValue": 3,
-          "primaryValue": 3.1,
-          "difference": -0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2018,
-          "regionId": 3,
-          "regionName": "Central Luzon",
-          "sheetValue": 3,
-          "primaryValue": 3.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2019,
-          "regionId": 3,
-          "regionName": "Central Luzon",
-          "sheetValue": 3,
-          "primaryValue": 2.8,
-          "difference": 0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2020,
-          "regionId": 3,
-          "regionName": "Central Luzon",
-          "sheetValue": 3,
-          "primaryValue": 2.7,
-          "difference": 0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2021,
-          "regionId": 3,
-          "regionName": "Central Luzon",
-          "sheetValue": 5,
-          "primaryValue": 4.5,
-          "difference": 0.5
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2022,
-          "regionId": 3,
-          "regionName": "Central Luzon",
-          "sheetValue": 7,
-          "primaryValue": 6.5,
-          "difference": 0.5
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2023,
-          "regionId": 3,
-          "regionName": "Central Luzon",
-          "sheetValue": 7,
-          "primaryValue": 6.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2013,
-          "regionId": 4,
-          "regionName": "CALABARZON",
-          "sheetValue": 2,
-          "primaryValue": 2.3,
-          "difference": -0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2014,
-          "regionId": 4,
-          "regionName": "CALABARZON",
-          "sheetValue": 3,
-          "primaryValue": 3.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2015,
-          "regionId": 4,
-          "regionName": "CALABARZON",
-          "sheetValue": 0,
-          "primaryValue": 0.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2016,
-          "regionId": 4,
-          "regionName": "CALABARZON",
-          "sheetValue": 1,
-          "primaryValue": 0.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2017,
-          "regionId": 4,
-          "regionName": "CALABARZON",
-          "sheetValue": 3,
-          "primaryValue": 2.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2018,
-          "regionId": 4,
-          "regionName": "CALABARZON",
-          "sheetValue": 5,
-          "primaryValue": 4.8,
-          "difference": 0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2019,
-          "regionId": 4,
-          "regionName": "CALABARZON",
-          "sheetValue": 2,
-          "primaryValue": 2.3,
-          "difference": -0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2020,
-          "regionId": 4,
-          "regionName": "CALABARZON",
-          "sheetValue": 3,
-          "primaryValue": 2.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2021,
-          "regionId": 4,
-          "regionName": "CALABARZON",
-          "sheetValue": 5,
-          "primaryValue": 4.7,
-          "difference": 0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2022,
-          "regionId": 4,
-          "regionName": "CALABARZON",
-          "sheetValue": 5,
-          "primaryValue": 5.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2023,
-          "regionId": 4,
-          "regionName": "CALABARZON",
-          "sheetValue": 6,
-          "primaryValue": 5.8,
-          "difference": 0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2014,
-          "regionId": 5,
-          "regionName": "Bicol",
-          "sheetValue": 4,
-          "primaryValue": 4.3,
-          "difference": -0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2015,
-          "regionId": 5,
-          "regionName": "Bicol",
-          "sheetValue": 0,
-          "primaryValue": 0.4,
-          "difference": -0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2017,
-          "regionId": 5,
-          "regionName": "Bicol",
-          "sheetValue": 1,
-          "primaryValue": 1.3,
-          "difference": -0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2018,
-          "regionId": 5,
-          "regionName": "Bicol",
-          "sheetValue": 7,
-          "primaryValue": 6.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2019,
-          "regionId": 5,
-          "regionName": "Bicol",
-          "sheetValue": 3,
-          "primaryValue": 2.7,
-          "difference": 0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2020,
-          "regionId": 5,
-          "regionName": "Bicol",
-          "sheetValue": 4,
-          "primaryValue": 4.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2021,
-          "regionId": 5,
-          "regionName": "Bicol",
-          "sheetValue": 6,
-          "primaryValue": 6.1,
-          "difference": -0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2022,
-          "regionId": 5,
-          "regionName": "Bicol",
-          "sheetValue": 5,
-          "primaryValue": 5.3,
-          "difference": -0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2023,
-          "regionId": 5,
-          "regionName": "Bicol",
-          "sheetValue": 6,
-          "primaryValue": 5.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2013,
-          "regionId": 6,
-          "regionName": "Western Visayas",
-          "sheetValue": 3,
-          "primaryValue": 3.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2014,
-          "regionId": 6,
-          "regionName": "Western Visayas",
-          "sheetValue": 4,
-          "primaryValue": 4.1,
-          "difference": -0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2015,
-          "regionId": 6,
-          "regionName": "Western Visayas",
-          "sheetValue": 2,
-          "primaryValue": 1.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2017,
-          "regionId": 6,
-          "regionName": "Western Visayas",
-          "sheetValue": 2,
-          "primaryValue": 1.7,
-          "difference": 0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2018,
-          "regionId": 6,
-          "regionName": "Western Visayas",
-          "sheetValue": 6,
-          "primaryValue": 5.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2019,
-          "regionId": 6,
-          "regionName": "Western Visayas",
-          "sheetValue": 2,
-          "primaryValue": 2.3,
-          "difference": -0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2020,
-          "regionId": 6,
-          "regionName": "Western Visayas",
-          "sheetValue": 3,
-          "primaryValue": 2.8,
-          "difference": 0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2021,
-          "regionId": 6,
-          "regionName": "Western Visayas",
-          "sheetValue": 4,
-          "primaryValue": 3.8,
-          "difference": 0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2022,
-          "regionId": 6,
-          "regionName": "Western Visayas",
-          "sheetValue": 7,
-          "primaryValue": 6.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2023,
-          "regionId": 6,
-          "regionName": "Western Visayas",
-          "sheetValue": 7,
-          "primaryValue": 6.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2013,
-          "regionId": 7,
-          "regionName": "Central Visayas",
-          "sheetValue": 4,
-          "primaryValue": 4.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2014,
-          "regionId": 7,
-          "regionName": "Central Visayas",
-          "sheetValue": 5,
-          "primaryValue": 4.7,
-          "difference": 0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2015,
-          "regionId": 7,
-          "regionName": "Central Visayas",
-          "sheetValue": 1,
-          "primaryValue": 1.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2016,
-          "regionId": 7,
-          "regionName": "Central Visayas",
-          "sheetValue": 2,
-          "primaryValue": 1.8,
-          "difference": 0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2017,
-          "regionId": 7,
-          "regionName": "Central Visayas",
-          "sheetValue": 3,
-          "primaryValue": 2.5,
-          "difference": 0.5
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2018,
-          "regionId": 7,
-          "regionName": "Central Visayas",
-          "sheetValue": 6,
-          "primaryValue": 5.7,
-          "difference": 0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2019,
-          "regionId": 7,
-          "regionName": "Central Visayas",
-          "sheetValue": 1,
-          "primaryValue": 1.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2020,
-          "regionId": 7,
-          "regionName": "Central Visayas",
-          "sheetValue": 2,
-          "primaryValue": 1.5,
-          "difference": 0.5
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2021,
-          "regionId": 7,
-          "regionName": "Central Visayas",
-          "sheetValue": 2,
-          "primaryValue": 1.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2022,
-          "regionId": 7,
-          "regionName": "Central Visayas",
-          "sheetValue": 7,
-          "primaryValue": 6.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2023,
-          "regionId": 7,
-          "regionName": "Central Visayas",
-          "sheetValue": 5,
-          "primaryValue": 5.1,
-          "difference": -0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2013,
-          "regionId": 8,
-          "regionName": "Eastern Visayas",
-          "sheetValue": 4,
-          "primaryValue": 4.1,
-          "difference": -0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2014,
-          "regionId": 8,
-          "regionName": "Eastern Visayas",
-          "sheetValue": 7,
-          "primaryValue": 6.5,
-          "difference": 0.5
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2015,
-          "regionId": 8,
-          "regionName": "Eastern Visayas",
-          "sheetValue": 1,
-          "primaryValue": 0.7,
-          "difference": 0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2016,
-          "regionId": 8,
-          "regionName": "Eastern Visayas",
-          "sheetValue": 1,
-          "primaryValue": 1.1,
-          "difference": -0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2017,
-          "regionId": 8,
-          "regionName": "Eastern Visayas",
-          "sheetValue": 3,
-          "primaryValue": 3.4,
-          "difference": -0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2018,
-          "regionId": 8,
-          "regionName": "Eastern Visayas",
-          "sheetValue": 6,
-          "primaryValue": 5.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2019,
-          "regionId": 8,
-          "regionName": "Eastern Visayas",
-          "sheetValue": 2,
-          "primaryValue": 1.8,
-          "difference": 0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2020,
-          "regionId": 8,
-          "regionName": "Eastern Visayas",
-          "sheetValue": 2,
-          "primaryValue": 2.1,
-          "difference": -0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2021,
-          "regionId": 8,
-          "regionName": "Eastern Visayas",
-          "sheetValue": 4,
-          "primaryValue": 4.3,
-          "difference": -0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2022,
-          "regionId": 8,
-          "regionName": "Eastern Visayas",
-          "sheetValue": 7,
-          "primaryValue": 6.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2023,
-          "regionId": 8,
-          "regionName": "Eastern Visayas",
-          "sheetValue": 4,
-          "primaryValue": 4.4,
-          "difference": -0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2013,
-          "regionId": 9,
-          "regionName": "Zamboanga Peninsula",
-          "sheetValue": 4,
-          "primaryValue": 3.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2014,
-          "regionId": 9,
-          "regionName": "Zamboanga Peninsula",
-          "sheetValue": 4,
-          "primaryValue": 4.3,
-          "difference": -0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2015,
-          "regionId": 9,
-          "regionName": "Zamboanga Peninsula",
-          "sheetValue": 2,
-          "primaryValue": 1.8,
-          "difference": 0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2016,
-          "regionId": 9,
-          "regionName": "Zamboanga Peninsula",
-          "sheetValue": 2,
-          "primaryValue": 2.1,
-          "difference": -0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2018,
-          "regionId": 9,
-          "regionName": "Zamboanga Peninsula",
-          "sheetValue": 6,
-          "primaryValue": 6.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2021,
-          "regionId": 9,
-          "regionName": "Zamboanga Peninsula",
-          "sheetValue": 3,
-          "primaryValue": 2.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2023,
-          "regionId": 9,
-          "regionName": "Zamboanga Peninsula",
-          "sheetValue": 6,
-          "primaryValue": 5.7,
-          "difference": 0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2013,
-          "regionId": 10,
-          "regionName": "Northern Mindanao",
-          "sheetValue": 4,
-          "primaryValue": 4.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2014,
-          "regionId": 10,
-          "regionName": "Northern Mindanao",
-          "sheetValue": 3,
-          "primaryValue": 3.4,
-          "difference": -0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2015,
-          "regionId": 10,
-          "regionName": "Northern Mindanao",
-          "sheetValue": 2,
-          "primaryValue": 1.7,
-          "difference": 0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2016,
-          "regionId": 10,
-          "regionName": "Northern Mindanao",
-          "sheetValue": 2,
-          "primaryValue": 2.4,
-          "difference": -0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2018,
-          "regionId": 10,
-          "regionName": "Northern Mindanao",
-          "sheetValue": 5,
-          "primaryValue": 5.3,
-          "difference": -0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2019,
-          "regionId": 10,
-          "regionName": "Northern Mindanao",
-          "sheetValue": 3,
-          "primaryValue": 3.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2020,
-          "regionId": 10,
-          "regionName": "Northern Mindanao",
-          "sheetValue": 2,
-          "primaryValue": 2.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2021,
-          "regionId": 10,
-          "regionName": "Northern Mindanao",
-          "sheetValue": 4,
-          "primaryValue": 3.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2022,
-          "regionId": 10,
-          "regionName": "Northern Mindanao",
-          "sheetValue": 6,
-          "primaryValue": 5.8,
-          "difference": 0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2013,
-          "regionId": 11,
-          "regionName": "Davao",
-          "sheetValue": 2,
-          "primaryValue": 2.4,
-          "difference": -0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2014,
-          "regionId": 11,
-          "regionName": "Davao",
-          "sheetValue": 2,
-          "primaryValue": 2.3,
-          "difference": -0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2016,
-          "regionId": 11,
-          "regionName": "Davao",
-          "sheetValue": 2,
-          "primaryValue": 1.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2017,
-          "regionId": 11,
-          "regionName": "Davao",
-          "sheetValue": 3,
-          "primaryValue": 3.1,
-          "difference": -0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2018,
-          "regionId": 11,
-          "regionName": "Davao",
-          "sheetValue": 6,
-          "primaryValue": 5.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2019,
-          "regionId": 11,
-          "regionName": "Davao",
-          "sheetValue": 2,
-          "primaryValue": 2.3,
-          "difference": -0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2020,
-          "regionId": 11,
-          "regionName": "Davao",
-          "sheetValue": 2,
-          "primaryValue": 1.8,
-          "difference": 0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2021,
-          "regionId": 11,
-          "regionName": "Davao",
-          "sheetValue": 4,
-          "primaryValue": 3.5,
-          "difference": 0.5
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2022,
-          "regionId": 11,
-          "regionName": "Davao",
-          "sheetValue": 7,
-          "primaryValue": 7.4,
-          "difference": -0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2023,
-          "regionId": 11,
-          "regionName": "Davao",
-          "sheetValue": 6,
-          "primaryValue": 6.3,
-          "difference": -0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2013,
-          "regionId": 13,
-          "regionName": "National Capital Region",
-          "sheetValue": 2,
-          "primaryValue": 1.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2014,
-          "regionId": 13,
-          "regionName": "National Capital Region",
-          "sheetValue": 3,
-          "primaryValue": 2.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2015,
-          "regionId": 13,
-          "regionName": "National Capital Region",
-          "sheetValue": 0,
-          "primaryValue": -0.1,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2016,
-          "regionId": 13,
-          "regionName": "National Capital Region",
-          "sheetValue": 1,
-          "primaryValue": 0.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2017,
-          "regionId": 13,
-          "regionName": "National Capital Region",
-          "sheetValue": 4,
-          "primaryValue": 3.7,
-          "difference": 0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2018,
-          "regionId": 13,
-          "regionName": "National Capital Region",
-          "sheetValue": 6,
-          "primaryValue": 5.5,
-          "difference": 0.5
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2019,
-          "regionId": 13,
-          "regionName": "National Capital Region",
-          "sheetValue": 2,
-          "primaryValue": 2.4,
-          "difference": -0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2020,
-          "regionId": 13,
-          "regionName": "National Capital Region",
-          "sheetValue": 2,
-          "primaryValue": 1.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2021,
-          "regionId": 13,
-          "regionName": "National Capital Region",
-          "sheetValue": 3,
-          "primaryValue": 2.7,
-          "difference": 0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2022,
-          "regionId": 13,
-          "regionName": "National Capital Region",
-          "sheetValue": 5,
-          "primaryValue": 5.1,
-          "difference": -0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2023,
-          "regionId": 13,
-          "regionName": "National Capital Region",
-          "sheetValue": 6,
-          "primaryValue": 6.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2013,
-          "regionId": 14,
-          "regionName": "Cordillera Administrative Region",
-          "sheetValue": 3,
-          "primaryValue": 2.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2014,
-          "regionId": 14,
-          "regionName": "Cordillera Administrative Region",
-          "sheetValue": 4,
-          "primaryValue": 3.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2016,
-          "regionId": 14,
-          "regionName": "Cordillera Administrative Region",
-          "sheetValue": 2,
-          "primaryValue": 1.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2017,
-          "regionId": 14,
-          "regionName": "Cordillera Administrative Region",
-          "sheetValue": 2,
-          "primaryValue": 1.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2018,
-          "regionId": 14,
-          "regionName": "Cordillera Administrative Region",
-          "sheetValue": 4,
-          "primaryValue": 3.7,
-          "difference": 0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2019,
-          "regionId": 14,
-          "regionName": "Cordillera Administrative Region",
-          "sheetValue": 2,
-          "primaryValue": 2.3,
-          "difference": -0.3
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2021,
-          "regionId": 14,
-          "regionName": "Cordillera Administrative Region",
-          "sheetValue": 4,
-          "primaryValue": 3.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2022,
-          "regionId": 14,
-          "regionName": "Cordillera Administrative Region",
-          "sheetValue": 6,
-          "primaryValue": 6.4,
-          "difference": -0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2023,
-          "regionId": 14,
-          "regionName": "Cordillera Administrative Region",
-          "sheetValue": 5,
-          "primaryValue": 4.5,
-          "difference": 0.5
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2013,
-          "regionId": 17,
-          "regionName": "MIMAROPA",
-          "sheetValue": 2,
-          "primaryValue": 2.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2014,
-          "regionId": 17,
-          "regionName": "MIMAROPA",
-          "sheetValue": 4,
-          "primaryValue": 3.6,
-          "difference": 0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2015,
-          "regionId": 17,
-          "regionName": "MIMAROPA",
-          "sheetValue": 1,
-          "primaryValue": 1.4,
-          "difference": -0.4
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2017,
-          "regionId": 17,
-          "regionName": "MIMAROPA",
-          "sheetValue": 2,
-          "primaryValue": 2.2,
-          "difference": -0.2
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2018,
-          "regionId": 17,
-          "regionName": "MIMAROPA",
-          "sheetValue": 5,
-          "primaryValue": 5.1,
-          "difference": -0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2019,
-          "regionId": 17,
-          "regionName": "MIMAROPA",
-          "sheetValue": 4,
-          "primaryValue": 3.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2020,
-          "regionId": 17,
-          "regionName": "MIMAROPA",
-          "sheetValue": 4,
-          "primaryValue": 3.9,
-          "difference": 0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2021,
-          "regionId": 17,
-          "regionName": "MIMAROPA",
-          "sheetValue": 5,
-          "primaryValue": 4.5,
-          "difference": 0.5
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2022,
-          "regionId": 17,
-          "regionName": "MIMAROPA",
-          "sheetValue": 6,
-          "primaryValue": 6.1,
-          "difference": -0.1
-        },
-        {
-          "sheet": "Sheet13",
-          "metric": "inflation",
-          "year": 2023,
-          "regionId": 17,
-          "regionName": "MIMAROPA",
-          "sheetValue": 7,
-          "primaryValue": 6.9,
-          "difference": 0.1
-        }
-      ],
       "perzStatDiffCount": 0,
-      "withRealGrdpHousingBurdenDiffCount": 0,
-      "withRealGrdpInflationDiffCount": 0,
-      "mainInflationDiffCount": 0
+      "withRealGrdpHousingBurdenDiffCount": 0
     },
     "corruptedRealGrdpPopulation": {
       "regionsWith2017DropOver40Pct": 16,

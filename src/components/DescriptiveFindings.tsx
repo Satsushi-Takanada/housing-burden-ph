@@ -11,7 +11,7 @@ import type { BurdenYear, MetricKey, RegionId } from '../types/data';
 
 interface DescriptiveFindingsProps {
   onJumpToMapLevel: (year: BurdenYear, regionId: RegionId) => void;
-  onJumpToCartogramDelta: (fromYear: BurdenYear, toYear: BurdenYear, regionId?: RegionId) => void;
+  onJumpToMapDelta: (fromYear: BurdenYear, toYear: BurdenYear, regionId?: RegionId) => void;
   onJumpToCompare: (regions: RegionId[], metric: MetricKey) => void;
   onJumpToScatter: (covariate: Exclude<MetricKey, 'housingBurden'>) => void;
 }
@@ -28,7 +28,7 @@ interface ComputedFinding {
 
 export function DescriptiveFindings({
   onJumpToMapLevel,
-  onJumpToCartogramDelta,
+  onJumpToMapDelta,
   onJumpToCompare,
   onJumpToScatter,
 }: DescriptiveFindingsProps): ReactNode {
@@ -36,35 +36,32 @@ export function DescriptiveFindings({
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
 
   const findings = useMemo<ComputedFinding[]>(() => {
-    const agg09 = getBurdenAggregate(2009, false);
-    const agg18 = getBurdenAggregate(2018, false);
-    const agg21 = getBurdenAggregate(2021, false);
-    const agg22 = getBurdenAggregate(2022, false);
-    const agg23 = getBurdenAggregate(2023, false);
-    const agg23NoNcr = getBurdenAggregate(2023, true);
+    const agg13 = getBurdenAggregate(2013);
+    const agg18 = getBurdenAggregate(2018);
+    const agg21 = getBurdenAggregate(2021);
+    const agg22 = getBurdenAggregate(2022);
+    const agg23 = getBurdenAggregate(2023);
 
-    const ncr09 = getBurdenValue(13, 2009);
+    const ncr13 = getBurdenValue(13, 2013);
     const ncr21 = getBurdenValue(13, 2021);
     const ncr23 = getBurdenValue(13, 2023);
+    const cag13 = getBurdenValue(2, 2013);
+    const cag23 = getBurdenValue(2, 2023);
     const barmm23 = getBurdenValue(15, 2023);
-    const socc09 = getBurdenValue(12, 2009);
-    const ratio09 = ncr09 / socc09;
+    const ratio13 = ncr13 / cag13;
     const ratio23 = ncr23 / barmm23;
-    const ncrMeanLift23 = agg23.simpleMean - agg23NoNcr.simpleMean;
 
-    const meanPct09To23 = ((agg23.simpleMean - agg09.simpleMean) / agg09.simpleMean) * 100;
-    const caraga09 = getBurdenValue(16, 2009);
+    const meanPct13To23 = ((agg23.simpleMean - agg13.simpleMean) / agg13.simpleMean) * 100;
+    const cagPct = ((cag23 - cag13) / cag13) * 100;
+
+    const caraga13 = getBurdenValue(16, 2013);
     const caraga21 = getBurdenValue(16, 2021);
     const caraga23 = getBurdenValue(16, 2023);
-    const caragaPct = ((caraga23 - caraga09) / caraga09) * 100;
+    const caragaPct = ((caraga23 - caraga13) / caraga13) * 100;
 
-    const evis09 = getBurdenValue(8, 2009);
-    const evis23 = getBurdenValue(8, 2023);
-    const evisPct = ((evis23 - evis09) / evis09) * 100;
-
-    const car09 = getBurdenValue(14, 2009);
+    const car13 = getBurdenValue(14, 2013);
     const car23 = getBurdenValue(14, 2023);
-    const carPct = ((car23 - car09) / car09) * 100;
+    const carPct = ((car23 - car13) / car13) * 100;
 
     const surgePts = agg21.simpleMean - agg18.simpleMean;
     const surgePct = (surgePts / agg18.simpleMean) * 100;
@@ -75,16 +72,15 @@ export function DescriptiveFindings({
 
     const corrReal = housingDataset.correlations.pooled.find((c) => c.metric === 'realGrdp')!;
     const corrPc = housingDataset.correlations.pooled.find((c) => c.metric === 'grdpPerCapita')!;
-    const corrInf = housingDataset.correlations.pooled.find((c) => c.metric === 'inflation')!;
     const corrPop = housingDataset.correlations.pooled.find((c) => c.metric === 'population')!;
 
     return [
       {
         id: 'finding-1',
         number: 'Finding 1',
-        metricBadge: `Gap: ${ratio09.toFixed(2)}× → ${ratio23.toFixed(2)}×`,
-        headline: 'Metro Manila remained highest every year, while the gap narrowed',
-        body: `NCR ranked #1 in housing burden in every single year—starting at ${formatMetricValue('housingBurden', ncr09)} in 2009, reaching a high of ${formatMetricValue('housingBurden', ncr21)} in 2021, and standing at ${formatMetricValue('housingBurden', ncr23)} in 2022–2023. Even so, the gap between the highest and lowest regions narrowed from ${ratio09.toFixed(2)}× in 2009 (NCR vs. SOCCSKSARGEN at ${formatMetricValue('housingBurden', socc09)}) to ${ratio23.toFixed(2)}× in 2023 (NCR vs. BARMM at ${formatMetricValue('housingBurden', barmm23)}). Because NCR is much higher than other regions, including it raises the 2023 regional average by +${ncrMeanLift23.toFixed(2)} points (${formatMetricValue('housingBurden', agg23NoNcr.simpleMean)} to ${formatMetricValue('housingBurden', agg23.simpleMean)}).`,
+        metricBadge: `Ratio: ${ratio13.toFixed(2)}× → ${ratio23.toFixed(2)}×`,
+        headline: 'NCR led every year from 2013 to 2023 while the regional ratio narrowed',
+        body: `NCR ranked first in housing burden every year from 2013 to 2023. Its index stood at ${formatMetricValue('housingBurden', ncr13)} in 2013 and reached ${formatMetricValue('housingBurden', ncr21)} in 2021 before settling at ${formatMetricValue('housingBurden', ncr23)} in 2022 and 2023. Over the 11-year study window, the ratio between the highest and lowest regions narrowed from ${ratio13.toFixed(2)} times in 2013 (NCR vs. Cagayan Valley at ${formatMetricValue('housingBurden', cag13)}) to ${ratio23.toFixed(2)} times in 2023 (NCR vs. BARMM at ${formatMetricValue('housingBurden', barmm23)}).`,
         actionLabel: 'View NCR on Map',
         onAction: () => {
           onJumpToMapLevel(2023, 13);
@@ -93,31 +89,31 @@ export function DescriptiveFindings({
       {
         id: 'finding-2',
         number: 'Finding 2',
-        metricBadge: `Caraga ${formatSignedDeltaPct(caragaPct)} · CAR ${formatSignedDeltaPct(carPct)}`,
-        headline: 'Regions moved in very different directions from 2009 to 2023',
-        body: `Across all 17 regions, average housing burden increased by ${formatSignedDeltaPct(meanPct09To23)} (${formatMetricValue('housingBurden', agg09.simpleMean)} to ${formatMetricValue('housingBurden', agg23.simpleMean)}), but regional paths differed sharply. Caraga experienced the largest increase (${formatMetricValue('housingBurden', caraga09)} to ${formatMetricValue('housingBurden', caraga23)}, ${formatSignedDeltaPct(caragaPct)}, peaking at ${formatMetricValue('housingBurden', caraga21)} in 2021), followed by Eastern Visayas (${formatMetricValue('housingBurden', evis09)} to ${formatMetricValue('housingBurden', evis23)}, ${formatSignedDeltaPct(evisPct)}). In contrast, CAR posted the largest decrease (${formatMetricValue('housingBurden', car09)} to ${formatMetricValue('housingBurden', car23)}, ${formatSignedDeltaPct(carPct)}), dropping from 2nd highest in 2009 to 5th in 2023.`,
-        actionLabel: 'Compare NCR · Caraga · CAR',
+        metricBadge: `Cagayan Valley ${formatSignedDeltaPct(cagPct)} · CAR ${formatSignedDeltaPct(carPct)}`,
+        headline: 'Regional changes diverged widely between 2013 and 2023',
+        body: `The 17-region simple average increased by ${formatSignedDeltaPct(meanPct13To23)} (${formatMetricValue('housingBurden', agg13.simpleMean)} to ${formatMetricValue('housingBurden', agg23.simpleMean)}) from 2013 to 2023. Cagayan Valley posted the largest increase (${formatMetricValue('housingBurden', cag13)} to ${formatMetricValue('housingBurden', cag23)}, ${formatSignedDeltaPct(cagPct)}), followed by Caraga (${formatMetricValue('housingBurden', caraga13)} to ${formatMetricValue('housingBurden', caraga23)}, ${formatSignedDeltaPct(caragaPct)}, peaking at ${formatMetricValue('housingBurden', caraga21)} in 2021). CAR recorded the largest decrease (${formatMetricValue('housingBurden', car13)} to ${formatMetricValue('housingBurden', car23)}, ${formatSignedDeltaPct(carPct)}).`,
+        actionLabel: 'Compare NCR · Cagayan Valley · CAR',
         onAction: () => {
-          onJumpToCompare([13, 16, 14], 'housingBurden');
+          onJumpToCompare([13, 2, 14], 'housingBurden');
         },
       },
       {
         id: 'finding-3',
         number: 'Finding 3',
         metricBadge: `2018→21 Avg: +${surgePts.toFixed(2)} pts (${formatSignedDeltaPct(surgePct)})`,
-        headline: 'Housing burden jumped nationwide between 2018 and 2021, then eased in 2022',
-        body: `After staying relatively steady between 94 and 99 from 2009 to 2018 (dipping to ${formatMetricValue('housingBurden', agg18.simpleMean)} in 2018), the 17-region average climbed by +${surgePts.toFixed(2)} points (${formatSignedDeltaPct(surgePct)}) to its peak of ${formatMetricValue('housingBurden', agg21.simpleMean)} in 2021, with ${rising18To21Count} out of 17 regions increasing. In 2022, the average eased by ${pullbackPts.toFixed(2)} points to ${formatMetricValue('housingBurden', agg22.simpleMean)}.`,
+        headline: 'All 17 regions rose between 2018 and 2021, then eased in 2022',
+        body: `From its 2018 trough of ${formatMetricValue('housingBurden', agg18.simpleMean)}, the 17-region average climbed by +${surgePts.toFixed(2)} points (${formatSignedDeltaPct(surgePct)}) to a peak of ${formatMetricValue('housingBurden', agg21.simpleMean)} in 2021 as ${rising18To21Count} out of 17 regions increased. In 2022, the regional average eased by ${pullbackPts.toFixed(2)} points to ${formatMetricValue('housingBurden', agg22.simpleMean)} and remained unchanged in 2023.`,
         actionLabel: 'See 2018 → 2021 Map',
         onAction: () => {
-          onJumpToCartogramDelta(2018, 2021, 16);
+          onJumpToMapDelta(2018, 2021, 16);
         },
       },
       {
         id: 'finding-4',
         number: 'Finding 4',
-        metricBadge: `Real GRDP r = ${formatCorrelationR(corrReal.rAllValid)} (${formatCorrelationR(corrReal.rExclNcr)} w/o NCR)`,
-        headline: 'Regions with larger economies tend to have higher housing burden',
-        body: `From 2013 to 2023, housing burden shows a strong positive correlation with both Real GRDP (r = ${formatCorrelationR(corrReal.rAllValid)}) and GRDP per capita (r = ${formatCorrelationR(corrPc.rAllValid)}). Removing NCR lowers both numbers—to r = ${formatCorrelationR(corrReal.rExclNcr)} for Real GRDP and r = ${formatCorrelationR(corrPc.rExclNcr)} for GRDP per capita—showing that Metro Manila has a major effect, though a clear positive link still remains across the rest of the country.`,
+        metricBadge: `Real GRDP r = ${formatCorrelationR(corrReal.r)} · GRDPpc r = ${formatCorrelationR(corrPc.r)}`,
+        headline: 'Larger regional economies strongly correlate with higher housing burden',
+        body: `Across the 2013–2023 balanced panel, housing burden shows a strong positive correlation with Real GRDP (r = ${formatCorrelationR(corrReal.r)}, n = ${corrReal.n}) and GRDP per capita (r = ${formatCorrelationR(corrPc.r)}, n = ${corrPc.n} excluding Region I placeholder entries). Correlation measures linear association rather than causation.`,
         actionLabel: 'View Real GRDP Chart',
         onAction: () => {
           onJumpToScatter('realGrdp');
@@ -126,27 +122,16 @@ export function DescriptiveFindings({
       {
         id: 'finding-5',
         number: 'Finding 5',
-        metricBadge: `Inflation r = ${formatCorrelationR(corrInf.rAllValid)} (${formatCorrelationR(corrInf.rExclNcr)} w/o NCR)`,
-        headline: 'Same-year regional inflation shows almost no direct link to housing burden',
-        body: `Across 2013–2023, the overall correlation between annual regional inflation and housing burden is close to zero: r = ${formatCorrelationR(corrInf.rAllValid)} across all 17 regions and r = ${formatCorrelationR(corrInf.rExclNcr)} without NCR. This weak same-year link holds across both low-inflation years (2015) and high-inflation years (2018 and 2022–2023).`,
-        actionLabel: 'View Inflation Chart',
-        onAction: () => {
-          onJumpToScatter('inflation');
-        },
-      },
-      {
-        id: 'finding-6',
-        number: 'Finding 6',
-        metricBadge: `Population r = ${formatCorrelationR(corrPop.rAllValid)} (${formatCorrelationR(corrPop.rExclNcr)} w/o NCR)`,
-        headline: 'More populated regions generally report higher housing burden',
-        body: `Total regional population has a moderate-to-strong positive correlation with housing burden from 2013 to 2023: r = ${formatCorrelationR(corrPop.rAllValid)} across all 17 regions, and r = ${formatCorrelationR(corrPop.rExclNcr)} when excluding NCR.`,
+        metricBadge: `Population r = ${formatCorrelationR(corrPop.r)} (n = ${corrPop.n})`,
+        headline: 'More populated regions tend to have higher housing burden',
+        body: `Total regional population shows a positive linear correlation with housing burden from 2013 to 2023 (r = ${formatCorrelationR(corrPop.r)}, n = ${corrPop.n}). Note that non-census years are linearly interpolated and population reflects post-NIR 2024 boundaries for Western Visayas and Central Visayas.`,
         actionLabel: 'View Population Chart',
         onAction: () => {
           onJumpToScatter('population');
         },
       },
     ];
-  }, [onJumpToMapLevel, onJumpToCartogramDelta, onJumpToCompare, onJumpToScatter]);
+  }, [onJumpToMapLevel, onJumpToMapDelta, onJumpToCompare, onJumpToScatter]);
 
   useEffect(() => {
     const prefersReduced =
@@ -189,12 +174,13 @@ export function DescriptiveFindings({
       <div className="container">
         <div className="section-header-row">
           <div>
-            <div className="section-kicker">Key Takeaways</div>
+            <div className="section-kicker">Key takeaways</div>
             <h2 id="findings-heading" className="section-title" tabIndex={-1}>
-              Six Key Findings from the Data
+              Five Key Findings from the 2013–2023 Panel
             </h2>
             <p className="section-lead">
-              Main regional trends calculated directly from the thesis dataset (2009–2023).
+              Main regional trends calculated directly from the balanced 2013–2023 dataset (17
+              regions × 11 years = 187 observations per variable).
             </p>
           </div>
         </div>

@@ -4,9 +4,9 @@ import { DescriptiveFindings } from './components/DescriptiveFindings';
 import { HeroGapLedger } from './components/HeroGapLedger';
 import { Masthead } from './components/Masthead';
 import { buildSiteCitation, MethodAndData } from './components/MethodAndData';
+import { PhilippineChoroplethMap } from './components/PhilippineChoroplethMap';
 import { RegionExplorer } from './components/RegionExplorer';
 import { RelationshipScatterView } from './components/RelationshipScatterView';
-import { SchematicCartogram } from './components/SchematicCartogram';
 import { thesisConfig } from './content/thesisConfig';
 import { getRegionMeta, housingDataset } from './lib/dataset';
 import { formatRegionLabel } from './lib/dataSelectors';
@@ -28,11 +28,9 @@ export function App(): ReactNode {
     }
     const region = getRegionMeta(state.regionId);
     setLiveAnnouncement(
-      `Updated view: ${formatRegionLabel(region, 'full')}, year ${state.year}, ${
-        state.excludeNcr ? 'Without NCR (16 regions)' : 'All 17 regions'
-      }.`
+      `Updated view: ${formatRegionLabel(region, 'full')}, year ${state.year} (all 17 regions).`
     );
-  }, [state.regionId, state.year, state.excludeNcr]);
+  }, [state.regionId, state.year]);
 
   useEffect(() => {
     return () => {
@@ -60,7 +58,7 @@ export function App(): ReactNode {
           block: 'start',
         });
         const heading =
-          target.querySelector<HTMLElement>('h2, h1') ??
+          target.querySelector<HTMLElement>('h2, h3, h1') ??
           document.getElementById(sectionId)?.querySelector<HTMLElement>('h2, h1');
         if (heading) {
           if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
@@ -95,18 +93,17 @@ export function App(): ReactNode {
       <Masthead
         state={state}
         onSelectSection={(section) => updateState({ section })}
-        onToggleNcr={(excludeNcr) => updateState({ excludeNcr })}
       />
 
       <main id="main-content" tabIndex={-1} style={{ flex: 1 }}>
         <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
           {liveAnnouncement}
         </div>
+
         {/* 1. Overview */}
         <HeroGapLedger
           year={state.year}
           selectedRegionId={state.regionId}
-          excludeNcr={state.excludeNcr}
           highlighted={highlightedFigure === 'figure-1'}
           onSelectYear={(year) => updateState({ year })}
           onSelectRegion={(regionId) => updateState({ regionId })}
@@ -123,7 +120,7 @@ export function App(): ReactNode {
             });
             scrollAndHighlight('map', 'figure-2');
           }}
-          onJumpToCartogramDelta={(deltaFrom, deltaTo, regionId) => {
+          onJumpToMapDelta={(deltaFrom, deltaTo, regionId) => {
             updateState({
               section: 'map',
               cartogramMode: 'delta',
@@ -143,11 +140,10 @@ export function App(): ReactNode {
           }}
         />
 
-        {/* 3. Map */}
-        <SchematicCartogram
+        {/* 3. Geographic Philippine Map */}
+        <PhilippineChoroplethMap
           year={state.year}
           selectedRegionId={state.regionId}
-          excludeNcr={state.excludeNcr}
           mode={state.cartogramMode}
           deltaFrom={state.deltaFrom}
           deltaTo={state.deltaTo}
@@ -165,7 +161,6 @@ export function App(): ReactNode {
         <RegionExplorer
           regionId={state.regionId}
           year={state.year}
-          excludeNcr={state.excludeNcr}
           highlighted={highlightedFigure === 'figure-3'}
           onSelectRegion={(regionId) => updateState({ regionId })}
           onSelectYear={(year) => updateState({ year })}
@@ -175,7 +170,6 @@ export function App(): ReactNode {
         <CompareView
           compareRegions={state.compareRegions}
           metric={state.metric}
-          excludeNcr={state.excludeNcr}
           highlighted={highlightedFigure === 'figure-4'}
           onChangeCompareRegions={(compareRegions) => updateState({ compareRegions })}
           onChangeMetric={(metric) => updateState({ metric })}
@@ -188,7 +182,6 @@ export function App(): ReactNode {
           scope={state.scatterScope}
           selectedRegionId={state.regionId}
           activeGlobalYear={state.year}
-          excludeNcr={state.excludeNcr}
           highlighted={highlightedFigure === 'figure-5'}
           onChangeCovariate={(scatterCovariate) => updateState({ scatterCovariate })}
           onChangeScale={(scatterScale) => updateState({ scatterScale })}
@@ -205,8 +198,10 @@ export function App(): ReactNode {
           <div>
             <strong>{thesisConfig.meta.thesisTitle}</strong>
             <div style={{ marginTop: '0.2rem', color: 'var(--ink-muted)' }}>
-              Data sources: Philippine Statistics Authority (FIES, Regional Accounts, CPI, Census
-              of Population) via <code>All Data for Housing Burden.xlsx</code>.
+              Data sources: Philippine Statistics Authority (FIES, Regional Accounts, Census of
+              Population) via <code>All Data for Housing Burden.xlsx</code>. Map boundaries:{' '}
+              <code>faeldon/philippines-json-maps</code> (2023-4q, MIT) / NAMRIA &amp; PSA via UN
+              OCHA COD-AB (CC BY-IGO).
             </div>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem' }}>

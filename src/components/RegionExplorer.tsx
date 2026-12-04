@@ -22,7 +22,6 @@ import { FigurePlate } from './FigurePlate';
 interface RegionExplorerProps {
   regionId: RegionId;
   year: BurdenYear;
-  excludeNcr: boolean;
   highlighted?: boolean;
   onSelectRegion: (regionId: RegionId) => void;
   onSelectYear: (year: BurdenYear) => void;
@@ -31,7 +30,6 @@ interface RegionExplorerProps {
 const COVARIATE_KEYS: Array<Exclude<MetricKey, 'housingBurden'>> = [
   'grdpPerCapita',
   'realGrdp',
-  'inflation',
   'population',
 ];
 
@@ -39,32 +37,28 @@ function MiniCovariateChart({
   metric,
   regionId,
   activeYear,
-  excludeNcr,
 }: {
   metric: Exclude<MetricKey, 'housingBurden'>;
   regionId: RegionId;
   activeYear: BurdenYear;
-  excludeNcr: boolean;
 }): ReactNode {
   const region = getRegionMeta(regionId);
   const varDoc = thesisConfig.variables[metric];
   const series = useMemo(
-    () => getRegionMetricSeries(regionId, metric, excludeNcr),
-    [regionId, metric, excludeNcr]
+    () => getRegionMetricSeries(regionId, metric),
+    [regionId, metric]
   );
 
-  // Clamp panel display year to 2013..2023
-  const panelYear = activeYear < 2013 ? 2023 : activeYear;
-  const activePoint = series.find((p) => p.year === panelYear) ?? series[series.length - 1];
+  const activePoint = series.find((p) => p.year === activeYear) ?? series[series.length - 1];
 
-  // Ilocos GRDP per capita is not plotted
+  // Ilocos GRDP per capita is excluded due to +1/yr placeholder values
   if (metric === 'grdpPerCapita' && regionId === 1) {
     return (
       <div className="mini-chart-panel" aria-label={`${varDoc.label} — Unavailable for Ilocos Region`}>
         <div className="mini-chart-head">
           <h4 className="mini-chart-title">{varDoc.label}</h4>
           <span className="mini-chart-value" style={{ color: 'var(--ink-muted)' }}>
-            Unavailable
+            Excluded
           </span>
         </div>
         <div className="mini-chart-unit">{varDoc.yearsLabel}</div>
@@ -73,21 +67,22 @@ function MiniCovariateChart({
             padding: '1.1rem 0.9rem',
             background: '#FFFDF9',
             border: '1px solid #E2DCD0',
-            fontSize: '0.82rem',
-            color: 'var(--ink-muted)',
+            fontSize: '0.88rem',
+            color: 'var(--ink-secondary)',
             flex: 1,
             display: 'flex',
             alignItems: 'center',
           }}
         >
-          GRDP per capita series is not available for Ilocos Region; see Real GRDP alongside.
+          GRDP per capita is omitted for Ilocos Region (+1/yr placeholder in workbook); see Real GRDP
+          alongside.
         </div>
       </div>
     );
   }
 
-  const w = 380;
-  const h = 172;
+  const w = 360;
+  const h = 176;
   const pad = { top: 14, right: 16, bottom: 28, left: 64 };
 
   const allVals = series.flatMap((d) =>
@@ -98,25 +93,21 @@ function MiniCovariateChart({
   const maxVal = rawMax ?? 100;
   const span = Math.max(maxVal - minVal, 1);
 
-  const isInflation = metric === 'inflation';
-  const domainMin = isInflation
-    ? Math.min(0, Math.floor(minVal - 0.5))
-    : Math.max(0, minVal - span * 0.1);
+  const domainMin = Math.max(0, minVal - span * 0.1);
   const domainMax = maxVal + span * 0.1;
 
   const yScale = scaleLinear()
     .domain([domainMin, domainMax])
     .nice(4)
-    .range([h - pad.bottom - (!isInflation && domainMin > 0 ? 10 : 0), pad.top]);
+    .range([h - pad.bottom - (domainMin > 0 ? 10 : 0), pad.top]);
 
   const [niceMin] = yScale.domain();
-  const needsAxisBreak = !isInflation && (niceMin ?? 0) > 0;
+  const needsAxisBreak = (niceMin ?? 0) > 0;
   if (!needsAxisBreak) {
     yScale.range([h - pad.bottom, pad.top]);
   }
 
   const xScale = scaleLinear().domain([2013, 2023]).range([pad.left, w - pad.right]);
-
   const validPoints = series.filter((d): d is typeof d & { value: number } => d.value !== null);
 
   const regPath =
@@ -129,7 +120,6 @@ function MiniCovariateChart({
       .x((d) => xScale(d.year))
       .y((d) => yScale(d.simpleMean))(series) ?? '';
 
-  // Rounded ticks from nice scale (consistent across all 4 small multiples)
   const yTicks = yScale.ticks(4);
   const sharedXTicks = [2013, 2015, 2017, 2019, 2021, 2023];
 
@@ -143,11 +133,11 @@ function MiniCovariateChart({
           </span>
         </h4>
         <span className="mini-chart-value">
-          {panelYear}: {formatMetricValue(metric, activePoint?.value ?? null)}
+          {activeYear}: {formatMetricValue(metric, activePoint?.value ?? null)}
         </span>
       </div>
       <div className="mini-chart-unit">
-        Regional avg ({panelYear}):{' '}
+        Regional avg ({activePoint?.meanN ?? 17}, {activeYear}):{' '}
         <span className="num">
           {formatMetricValue(metric, activePoint?.simpleMean ?? null)}
         </span>
@@ -157,10 +147,9 @@ function MiniCovariateChart({
         viewBox={`0 0 ${w} ${h}`}
         width="100%"
         role="img"
-        aria-label={`${varDoc.label} for ${region.name} from 2013 to 2023: ${panelYear} value is ${formatMetricValue(metric, activePoint?.value ?? null)} compared with regional average ${formatMetricValue(metric, activePoint?.simpleMean ?? null)}.`}
+        aria-label={`${varDoc.label} for ${region.name} from 2013 to 2023: ${activeYear} value is ${formatMetricValue(metric, activePoint?.value ?? null)} compared with regional average ${formatMetricValue(metric, activePoint?.simpleMean ?? null)}.`}
         style={{ display: 'block', background: '#FFFDF9', border: '1px solid #E2DCD0' }}
       >
-        {/* Horizontal gridlines & ticks */}
         {yTicks.map((tick, idx) => (
           <g key={idx}>
             <line
@@ -184,20 +173,6 @@ function MiniCovariateChart({
           </g>
         ))}
 
-        {/* Explicit zero baseline on inflation (handles NCR 2015 = -0.1 cleanly) */}
-        {isInflation && (
-          <line
-            x1={pad.left}
-            y1={yScale(0)}
-            x2={w - pad.right}
-            y2={yScale(0)}
-            stroke="#111315"
-            strokeWidth={1}
-            strokeDasharray="2 2"
-          />
-        )}
-
-        {/* Non-zero y-axis break marker */}
         {needsAxisBreak && (
           <g aria-hidden="true">
             <line
@@ -217,11 +192,10 @@ function MiniCovariateChart({
           </g>
         )}
 
-        {/* Active year marker */}
         <line
-          x1={xScale(panelYear)}
+          x1={xScale(activeYear)}
           y1={pad.top}
-          x2={xScale(panelYear)}
+          x2={xScale(activeYear)}
           y2={h - pad.bottom}
           stroke="#B33A1A"
           strokeWidth={1}
@@ -229,7 +203,6 @@ function MiniCovariateChart({
           opacity={0.7}
         />
 
-        {/* Unweighted simple mean dashed line */}
         <path
           d={meanPath}
           fill="none"
@@ -238,10 +211,8 @@ function MiniCovariateChart({
           strokeDasharray="4 3"
         />
 
-        {/* Selected region solid line */}
         <path d={regPath} fill="none" stroke="#111315" strokeWidth={2.2} />
 
-        {/* Population markers: solid = Census years (2015, 2020); hollow = interpolated (est.) */}
         {metric === 'population' &&
           validPoints.map((p) => {
             const est = isEstimatedYear('population', p.year);
@@ -258,7 +229,6 @@ function MiniCovariateChart({
             );
           })}
 
-        {/* Active year dot */}
         {activePoint && activePoint.value !== null && (
           <circle
             cx={xScale(activePoint.year)}
@@ -270,7 +240,6 @@ function MiniCovariateChart({
           />
         )}
 
-        {/* X ticks — identical 2-year spacing across all four charts */}
         {sharedXTicks.map((yr) => (
           <text
             key={yr}
@@ -292,7 +261,6 @@ function MiniCovariateChart({
 export function RegionExplorer({
   regionId,
   year,
-  excludeNcr,
   highlighted = false,
   onSelectRegion,
   onSelectYear,
@@ -303,14 +271,14 @@ export function RegionExplorer({
 
   const region = getRegionMeta(regionId);
   const burdenSeries = useMemo(
-    () => getRegionMetricSeries(regionId, 'housingBurden', excludeNcr),
-    [regionId, excludeNcr]
+    () => getRegionMetricSeries(regionId, 'housingBurden'),
+    [regionId]
   );
 
   const inspectYear = hoveredYear ?? year;
-  const activePoint = burdenSeries.find((p) => p.year === inspectYear) ?? burdenSeries[burdenSeries.length - 1];
+  const activePoint =
+    burdenSeries.find((p) => p.year === inspectYear) ?? burdenSeries[burdenSeries.length - 1];
 
-  // Main Housing Burden SVG geometry
   const svgW = 780;
   const svgH = 278;
   const pad = { top: 24, right: 102, bottom: 48, left: 60 };
@@ -323,7 +291,7 @@ export function RegionExplorer({
   const yMin = Math.max(50, Math.floor((yMinRaw - 8) / 10) * 10);
   const yMax = Math.ceil((yMaxRaw + 8) / 10) * 10;
 
-  const xScale = scaleLinear().domain([2009, 2023]).range([pad.left, svgW - pad.right]);
+  const xScale = scaleLinear().domain([2013, 2023]).range([pad.left, svgW - pad.right]);
   const yScale = scaleLinear().domain([yMin, yMax]).range([svgH - pad.bottom - 14, pad.top]);
 
   const validBurden = burdenSeries.filter(
@@ -347,16 +315,15 @@ export function RegionExplorer({
   const firstPt = validBurden[0];
   const lastPt = validBurden[validBurden.length - 1];
   const lastMean = burdenSeries[burdenSeries.length - 1];
-  const pctChange09To23 =
+  const pctChange13To23 =
     firstPt && lastPt && firstPt.value > 0
       ? ((lastPt.value - firstPt.value) / firstPt.value) * 100
       : 0;
   const explorerFindingTitle =
     firstPt && lastPt
-      ? `${region.shortName}'s housing burden ${pctChange09To23 >= 0 ? 'rose' : 'fell'} ${Math.abs(pctChange09To23).toFixed(1)}% from 2009 to 2023 (${formatMetricValue('housingBurden', firstPt.value)} to ${formatMetricValue('housingBurden', lastPt.value)})`
-      : `${formatRegionLabel(region, 'full')} housing burden and indicators (2009–2023)`;
+      ? `${region.shortName}'s housing burden ${pctChange13To23 >= 0 ? 'rose' : 'fell'} ${Math.abs(pctChange13To23).toFixed(1)}% from 2013 to 2023 (${formatMetricValue('housingBurden', firstPt.value)} to ${formatMetricValue('housingBurden', lastPt.value)})`
+      : `${formatRegionLabel(region, 'full')} housing burden and indicators (2013–2023)`;
 
-  // Resolve right-edge label vertical collision between region and mean
   const regEndY = lastPt ? yScale(lastPt.value) : pad.top;
   const meanEndY = lastMean ? yScale(lastMean.simpleMean) : pad.top + 20;
   const labelsClose = Math.abs(regEndY - meanEndY) < 16;
@@ -368,23 +335,21 @@ export function RegionExplorer({
       headers: [
         'Year',
         'Housing Burden',
-        `Regional Avg (${excludeNcr ? 16 : 17})`,
+        'Regional Avg (17)',
         'GRDP per Capita (PHP, current)',
         'Real GRDP (thousand PHP, 2018)',
-        'Inflation (%)',
         'Population (persons)',
       ],
-      rows: housingDataset.metadata.burdenYears.map((yr) => [
+      rows: housingDataset.metadata.panelYears.map((yr) => [
         formatYearWithEst('housingBurden', yr),
         getMetricValue('housingBurden', regionId, yr),
         Number((burdenSeries.find((b) => b.year === yr)?.simpleMean ?? 0).toFixed(2)),
-        yr < 2013 || regionId === 1 ? 'n/a' : getMetricValue('grdpPerCapita', regionId, yr),
-        yr < 2013 ? 'n/a' : getMetricValue('realGrdp', regionId, yr),
-        yr < 2013 ? 'n/a' : getMetricValue('inflation', regionId, yr),
-        yr < 2013 ? 'n/a' : getMetricValue('population', regionId, yr),
+        regionId === 1 ? 'n/a' : getMetricValue('grdpPerCapita', regionId, yr),
+        getMetricValue('realGrdp', regionId, yr),
+        getMetricValue('population', regionId, yr),
       ]),
     }),
-    [regionId, excludeNcr, burdenSeries]
+    [regionId, burdenSeries]
   );
 
   const tableView = (
@@ -396,8 +361,8 @@ export function RegionExplorer({
     >
       <table className="broadsheet-table">
         <caption>
-          Figure 3 data for {formatRegionLabel(region, 'tableHeader')}: housing burden and regional
-          indicators compared with the regional average.
+          Figure 3 data for {formatRegionLabel(region, 'tableHeader')} (2013–2023): housing burden
+          and regional economic and population indicators compared with the 17-region average.
         </caption>
         <thead>
           <tr>
@@ -406,7 +371,7 @@ export function RegionExplorer({
               Housing Burden
             </th>
             <th scope="col" className="num">
-              Regional Avg ({excludeNcr ? 16 : 17})
+              Regional Avg (17)
             </th>
             <th scope="col" className="num">
               GRDP per Capita (₱, current)
@@ -415,22 +380,18 @@ export function RegionExplorer({
               Real GRDP (thousand ₱, 2018)
             </th>
             <th scope="col" className="num">
-              Inflation (%)
-            </th>
-            <th scope="col" className="num">
               Population (persons)
             </th>
           </tr>
         </thead>
         <tbody>
-          {housingDataset.metadata.burdenYears.map((yr) => {
+          {housingDataset.metadata.panelYears.map((yr) => {
             const hb = getMetricValue('housingBurden', regionId, yr);
             const hbMean = burdenSeries.find((b) => b.year === yr)?.simpleMean ?? 0;
-            const grdpPc = yr >= 2013 ? getMetricValue('grdpPerCapita', regionId, yr) : null;
-            const realGrdp = yr >= 2013 ? getMetricValue('realGrdp', regionId, yr) : null;
-            const inf = yr >= 2013 ? getMetricValue('inflation', regionId, yr) : null;
-            const pop = yr >= 2013 ? getMetricValue('population', regionId, yr) : null;
-            const popEst = yr >= 2013 && isEstimatedYear('population', yr);
+            const grdpPc = getMetricValue('grdpPerCapita', regionId, yr);
+            const realGrdp = getMetricValue('realGrdp', regionId, yr);
+            const pop = getMetricValue('population', regionId, yr);
+            const popEst = isEstimatedYear('population', yr);
             return (
               <tr key={yr} className={yr === year ? 'row-selected' : undefined}>
                 <th scope="row" className="mono">
@@ -439,22 +400,11 @@ export function RegionExplorer({
                 <td className="num">{formatExactTableValue('housingBurden', hb)}</td>
                 <td className="num">{formatExactTableValue('housingBurden', hbMean)}</td>
                 <td className="num">
-                  {yr < 2013
-                    ? 'n/a'
-                    : regionId === 1
-                      ? 'n/a'
-                      : formatExactTableValue('grdpPerCapita', grdpPc)}
+                  {regionId === 1 ? 'n/a' : formatExactTableValue('grdpPerCapita', grdpPc)}
                 </td>
+                <td className="num">{formatExactTableValue('realGrdp', realGrdp)}</td>
                 <td className="num">
-                  {yr < 2013 ? 'n/a' : formatExactTableValue('realGrdp', realGrdp)}
-                </td>
-                <td className="num">
-                  {yr < 2013 ? 'n/a' : formatExactTableValue('inflation', inf)}
-                </td>
-                <td className="num">
-                  {yr < 2013
-                    ? 'n/a'
-                    : `${formatExactTableValue('population', pop)}${popEst ? ' (est.)' : ''}`}
+                  {`${formatExactTableValue('population', pop)}${popEst ? ' (est.)' : ''}`}
                 </td>
               </tr>
             );
@@ -462,10 +412,9 @@ export function RegionExplorer({
         </tbody>
       </table>
       <p className="table-footnote">
-        Note: Indicators start in 2013 (n/a for 2009–2012). Housing burden survey years are 2009,
-        2012, 2015, 2018, and 2021; other years are marked est. (2022–2023 values are identical
-        across all 17 regions). Population is benchmarked to Census years (2015, 2020) and linearly
-        interpolated in other years.
+        Note: Within 2013–2023, FIES housing burden survey years are 2015, 2018, and 2021; other
+        years are marked est. (2022–2023 values are identical across all 17 regions). Population is
+        benchmarked to Census years (2015, 2020) and linearly interpolated in other years.
       </p>
     </div>
   );
@@ -475,19 +424,19 @@ export function RegionExplorer({
       <div className="container">
         <div className="section-header-row">
           <div>
-            <div className="section-kicker">Region Details</div>
+            <div className="section-kicker">Region details</div>
             <h2 id="explorer-heading" className="section-title" tabIndex={-1}>
               Region Explorer: {formatRegionLabel(region, 'full')}
             </h2>
             <p className="section-lead">
-              View housing burden alongside regional income, total economic output, inflation, and
-              population for one region compared against the regional average (dashed blue line).
+              View housing burden alongside GRDP per capita, Real GRDP, and Total Population from
+              2013 to 2023 compared against the regional average (dashed blue line).
             </p>
           </div>
 
           <div className="control-group">
             <label htmlFor="explorer-region-select" className="control-label">
-              Choose Region
+              Choose region
             </label>
             <select
               id="explorer-region-select"
@@ -509,17 +458,15 @@ export function RegionExplorer({
           figureNumber="Figure 3"
           headingLevel="h3"
           title={explorerFindingTitle}
-          subtitle={`Solid black line = ${region.shortName}; dashed blue line = average of ${
-            excludeNcr ? '16 regions (without NCR)' : 'all 17 regions'
-          }. Click any year to highlight it.`}
-          sourceLine="Source: PSA FIES, Regional Accounts, CPI, and Census series compiled in All Data for Housing Burden.xlsx. Housing burden covers 2009–2023; indicators cover 2013–2023."
-          filenameBase={`figure-3-explorer-${region.code.toLowerCase()}${excludeNcr ? '-excl-ncr' : ''}`}
+          subtitle={`Solid black line = ${region.shortName}; dashed blue line = simple average across all 17 regions (16 for GRDP per capita excluding Ilocos). Click any year to highlight it.`}
+          sourceLine="Source: PSA FIES, Regional Accounts, and Census series (2013–2023) compiled in All Data for Housing Burden.xlsx."
+          filenameBase={`figure-3-explorer-${region.code.toLowerCase()}`}
           svgRef={svgRef}
           csvData={figureCsvData}
           highlighted={highlighted}
           tableView={tableView}
         >
-          {/* Primary Chart: Housing Burden 2009–2023 */}
+          {/* Primary Chart: Housing Burden 2013–2023 */}
           <div className="chart-scroll-x">
             <svg
               ref={svgRef}
@@ -527,10 +474,9 @@ export function RegionExplorer({
               width="100%"
               className="dotstrip-svg"
               role="img"
-              aria-label={`Line chart of housing burden for ${region.name} from 2009 to 2023: in ${inspectYear}, ${region.shortName} is ${formatMetricValue('housingBurden', activePoint?.value ?? null)} compared with the regional average of ${formatMetricValue('housingBurden', activePoint?.simpleMean ?? null)}.`}
+              aria-label={`Line chart of housing burden for ${region.name} from 2013 to 2023: in ${inspectYear}, ${region.shortName} is ${formatMetricValue('housingBurden', activePoint?.value ?? null)} compared with the 17-region average of ${formatMetricValue('housingBurden', activePoint?.simpleMean ?? null)}.`}
               style={{ display: 'block', width: '100%', height: 'auto' }}
             >
-              {/* Y-axis gridlines & labels */}
               {yTicks.map((tick) => (
                 <g key={tick}>
                   <line
@@ -554,7 +500,6 @@ export function RegionExplorer({
                 </g>
               ))}
 
-              {/* Y-axis spine + explicit non-zero break (//) */}
               <line
                 x1={pad.left}
                 y1={pad.top}
@@ -588,7 +533,6 @@ export function RegionExplorer({
                 0
               </text>
 
-              {/* Active year hairline */}
               <line
                 x1={xScale(inspectYear)}
                 y1={pad.top}
@@ -599,7 +543,6 @@ export function RegionExplorer({
                 strokeDasharray="3 2"
               />
 
-              {/* Unweighted simple mean dashed trajectory */}
               <path
                 d={meanPath}
                 fill="none"
@@ -608,12 +551,10 @@ export function RegionExplorer({
                 strokeDasharray="6 4"
               />
 
-              {/* Selected region trajectory */}
               <path d={regionPath} fill="none" stroke="#111315" strokeWidth={2.6} />
 
-              {/* Interactive year points: solid = survey year, hollow = estimated year */}
               {validBurden.map((pt, ptIdx) => {
-                const yr = pt.year as BurdenYear;
+                const yr = pt.year;
                 const est = isEstimatedYear('housingBurden', yr);
                 const isActive = yr === inspectYear;
                 const cx = xScale(yr);
@@ -630,9 +571,8 @@ export function RegionExplorer({
                     const nextPt = validBurden[ptIdx + (e.key === 'ArrowRight' ? 1 : -1)];
                     if (nextPt) {
                       e.preventDefault();
-                      const nextYr = nextPt.year as BurdenYear;
-                      setHoveredYear(nextYr);
-                      yearDotRefs.current[nextYr]?.focus();
+                      setHoveredYear(nextPt.year);
+                      yearDotRefs.current[nextPt.year]?.focus();
                     }
                   }
                 };
@@ -676,7 +616,6 @@ export function RegionExplorer({
                 );
               })}
 
-              {/* Direct right-edge endpoint labels */}
               {lastPt && (
                 <text
                   x={svgW - pad.right + 8}
@@ -702,8 +641,7 @@ export function RegionExplorer({
                 </text>
               )}
 
-              {/* X-axis year ticks */}
-              {[2009, 2011, 2013, 2015, 2017, 2019, 2021, 2023].map((yr) => (
+              {[2013, 2015, 2017, 2019, 2021, 2023].map((yr) => (
                 <text
                   key={yr}
                   x={xScale(yr)}
@@ -724,12 +662,11 @@ export function RegionExplorer({
                 fontSize={12}
                 fill="#333940"
               >
-                Year (solid dots = FIES survey years: 2009, 2012, 2015, 2018, 2021 · hollow dots = estimated)
+                Year (solid dots = FIES survey years: 2015, 2018, 2021 · hollow dots = estimated)
               </text>
             </svg>
           </div>
 
-          {/* Live Year Readout Bar */}
           {activePoint && activePoint.value !== null && (
             <div className="chart-readout-strip" aria-live="polite">
               <div>
@@ -742,7 +679,7 @@ export function RegionExplorer({
                   Housing burden: <strong>{formatMetricValue('housingBurden', activePoint.value)}</strong>
                 </span>
                 <span>
-                  Regional avg ({activePoint.meanN}):{' '}
+                  Regional avg (17):{' '}
                   <strong>{formatMetricValue('housingBurden', activePoint.simpleMean)}</strong>
                 </span>
                 <span>
@@ -752,7 +689,7 @@ export function RegionExplorer({
             </div>
           )}
 
-          {/* Shared legend for the 2x2 regional indicator charts */}
+          {/* Shared legend for the 3-panel regional covariate grid */}
           <div
             style={{
               display: 'flex',
@@ -763,11 +700,11 @@ export function RegionExplorer({
               marginTop: '1.1rem',
               paddingBottom: '0.35rem',
               borderBottom: '1px solid var(--rule-hairline)',
-              fontSize: '0.78rem',
+              fontSize: '0.84rem',
               color: 'var(--ink-secondary)',
             }}
           >
-            <strong>Regional Indicators (2013–2023)</strong>
+            <strong>Regional indicators (2013–2023)</strong>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                 <svg width="20" height="8" aria-hidden="true">
@@ -787,25 +724,19 @@ export function RegionExplorer({
                     strokeDasharray="4 3"
                   />
                 </svg>
-                Regional average ({excludeNcr ? '16 regions, without NCR' : 'all valid regions'})
+                Regional average (all valid regions)
               </span>
             </div>
           </div>
 
-          {/* 2x2 Small-Multiples Indicators (2013–2023) */}
+          {/* 3-Panel Small-Multiples Indicators (2013–2023): GRDP per Capita, Real GRDP, Population */}
           <div
             className="explorer-covariates-grid"
             style={{ marginTop: '0.75rem' }}
             aria-label="2013 to 2023 regional indicators"
           >
             {COVARIATE_KEYS.map((cov) => (
-              <MiniCovariateChart
-                key={cov}
-                metric={cov}
-                regionId={regionId}
-                activeYear={year}
-                excludeNcr={excludeNcr}
-              />
+              <MiniCovariateChart key={cov} metric={cov} regionId={regionId} activeYear={year} />
             ))}
           </div>
         </FigurePlate>

@@ -25,8 +25,7 @@ interface RelationshipScatterViewProps {
   scale: ScatterScale;
   scope: ScatterScope;
   selectedRegionId: RegionId;
-  activeGlobalYear: number;
-  excludeNcr: boolean;
+  activeGlobalYear: PanelYear;
   highlighted?: boolean;
   onChangeCovariate: (cov: CovariateKey) => void;
   onChangeScale: (scale: ScatterScale) => void;
@@ -37,11 +36,10 @@ interface RelationshipScatterViewProps {
 const COVARIATE_TABS: Array<{ key: CovariateKey; label: string }> = [
   { key: 'grdpPerCapita', label: 'GRDP per Capita' },
   { key: 'realGrdp', label: 'Real GRDP' },
-  { key: 'inflation', label: 'Regional Inflation' },
   { key: 'population', label: 'Total Population' },
 ];
 
-// Color-blind-safe island group palette paired with distinct shapes (cobalt reserved for average/all-regions reference)
+// Color-blind-safe island group palette paired with distinct shapes (cobalt reserved for average/reference)
 const GROUP_STYLE: Record<IslandGroup, { color: string; label: string }> = {
   Luzon: { color: '#333940', label: 'Luzon (circle)' },
   Visayas: { color: '#1B6B5A', label: 'Visayas (square)' },
@@ -50,7 +48,7 @@ const GROUP_STYLE: Record<IslandGroup, { color: string; label: string }> = {
 
 /**
  * Generates clean 1-2-5 logarithmic tick candidates thinned by minimum pixel gap
- * so ticks never overlap (e.g., 200M, 500M, 1B, 2B, 5B on Real GRDP).
+ * so ticks never overlap on log X axes.
  */
 function buildReadableLogTicks(
   domainMin: number,
@@ -169,7 +167,6 @@ export function RelationshipScatterView({
   scope,
   selectedRegionId,
   activeGlobalYear,
-  excludeNcr,
   highlighted = false,
   onChangeCovariate,
   onChangeScale,
@@ -180,23 +177,23 @@ export function RelationshipScatterView({
   const scatterDotRefs = useRef<Record<string, SVGGElement | null>>({});
   const barRefs = useRef<Partial<Record<PanelYear, SVGGElement | null>>>({});
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
-  const logX = scale === 'log';
+  const effectiveLogX = scale === 'log';
 
   const varDoc = thesisConfig.variables[covariate];
 
-  const scatter = useMemo(
-    () => getScatterDataset(covariate, scope, excludeNcr),
-    [covariate, scope, excludeNcr]
-  );
+  const scatter = useMemo(() => getScatterDataset(covariate, scope), [covariate, scope]);
 
-  // Guardrail for NCR 2015 inflation (-0.1): log scale disabled cleanly when non-positive values exist
-  const canUseLogX = covariate !== 'inflation' && !scatter.hasNonPositiveX;
-  const effectiveLogX = canUseLogX && logX;
+  const activeR = scatter.activeCorr.r;
+  const activeN = scatter.activeCorr.n;
+  const pooledR = scatter.pooledCorr.r;
 
-  const activeR = excludeNcr ? scatter.activeCorr.rExclNcr : scatter.activeCorr.rAllValid;
-  const activeN = excludeNcr ? scatter.activeCorr.nExclNcr : scatter.activeCorr.nAllValid;
-  const pooledR = excludeNcr ? scatter.pooledCorr.rExclNcr : scatter.pooledCorr.rAllValid;
-  const ncrEffectOnR = scatter.activeCorr.rAllValid - scatter.activeCorr.rExclNcr;
+  const annualMinMax = useMemo(() => {
+    const vals = scatter.yearlyCorrs.map((c) => c.r);
+    return {
+      min: Math.min(...vals),
+      max: Math.max(...vals),
+    };
+  }, [scatter.yearlyCorrs]);
 
   const strengthLabel = useMemo(() => {
     const absR = Math.abs(activeR);
@@ -207,15 +204,13 @@ export function RelationshipScatterView({
     return `a weak ${dir}`;
   }, [activeR]);
 
-  const scatterFindingTitle = `${varDoc.label} shows ${strengthLabel} correlation with housing burden (r = ${formatCorrelationR(activeR)}, ${scope === 'pooled' ? '2013–2023' : scope}${excludeNcr ? ', without NCR' : ''})`;
-  const activeFilterBadge = excludeNcr ? 'Without NCR' : 'All 17 regions';
+  const scatterFindingTitle = `${varDoc.label} shows ${strengthLabel} correlation with housing burden (r = ${formatCorrelationR(activeR)}, ${scope === 'pooled' ? '2013–2023' : scope})`;
 
-  // Unified two-panel SVG: Top = Scatter Plot, Bottom = Year-by-Year Correlation Strip (2013–2023)
   const svgW = 800;
   const scatterTop = 24;
   const scatterH = 320;
   const padL = 70;
-  const padR = 112; // Generous right margin for direct trendline labels at 12px+
+  const padR = 104;
   const scatterBottomY = scatterTop + scatterH;
 
   const stripHeaderY = scatterBottomY + 68;
@@ -223,7 +218,6 @@ export function RelationshipScatterView({
   const stripH = 138;
   const svgH = stripTop + stripH + 38;
 
-  // Compute X and Y domains
   const [rawXMin, rawXMax] = extent(scatter.points, (d) => d.x);
   const [rawYMin, rawYMax] = extent(scatter.points, (d) => d.y);
 
@@ -234,12 +228,9 @@ export function RelationshipScatterView({
   const yMin = Math.max(50, Math.floor(((rawYMin ?? 65) - 6) / 10) * 10);
   const yMax = Math.ceil(((rawYMax ?? 185) + 6) / 10) * 10;
 
-  const isInflation = covariate === 'inflation';
-  const linXMin = isInflation
-    ? Math.min(-0.5, Math.floor(xLo - 0.5))
-    : Math.max(0, xLo - xSpan * 0.06);
+  const linXMin = Math.max(0, xLo - xSpan * 0.06);
   const linXMax = xHi + xSpan * 0.06;
-  const needsXBreak = !effectiveLogX && !isInflation && linXMin > 0;
+  const needsXBreak = !effectiveLogX && linXMin > 0;
 
   const xScale = useMemo(() => {
     if (effectiveLogX) {
@@ -267,70 +258,31 @@ export function RelationshipScatterView({
 
   const yTicks = useMemo(() => yScale.ticks(5), [yScale]);
 
-  // Two labeled trendlines (All regions & Without NCR) — clipped to the visible X domain
-  const dualTrends = useMemo(() => {
-    if (effectiveLogX) return null;
-    const x1All = xLo;
-    const x2All = xHi;
-
-    const makeSegment = (
-      fit: { slope: number; intercept: number } | null,
-      xStart: number,
-      xEnd: number
-    ): { x1: number; y1: number; x2: number; y2: number; rawEndY: number } | null => {
-      if (!fit) return null;
-      const y1 = fit.intercept + fit.slope * xStart;
-      const y2 = fit.intercept + fit.slope * xEnd;
-      const clampedY1 = Math.max(yMin, Math.min(yMax, y1));
-      const clampedY2 = Math.max(yMin, Math.min(yMax, y2));
-      return {
-        x1: xScale(xStart),
-        y1: yScale(clampedY1),
-        x2: xScale(xEnd),
-        y2: yScale(clampedY2),
-        rawEndY: yScale(clampedY2),
-      };
+  const trendSegment = useMemo(() => {
+    if (effectiveLogX || !scatter.trend) return null;
+    const y1 = Math.max(yMin, Math.min(yMax, scatter.trend.intercept + scatter.trend.slope * xLo));
+    const y2 = Math.max(yMin, Math.min(yMax, scatter.trend.intercept + scatter.trend.slope * xHi));
+    return {
+      x1: xScale(xLo),
+      y1: yScale(y1),
+      x2: xScale(xHi),
+      y2: yScale(y2),
     };
+  }, [effectiveLogX, scatter.trend, xLo, xHi, yMin, yMax, xScale, yScale]);
 
-    const nonNcrPoints = scatter.allPoints.filter((p) => p.region.id !== 13);
-    const [nnMin, nnMax] = extent(nonNcrPoints, (p) => p.x);
-
-    const allSeg = makeSegment(scatter.trendAll, x1All, x2All);
-    const noNcrSeg = makeSegment(
-      scatter.trendExclNcr,
-      Math.max(xLo, nnMin ?? xLo),
-      Math.min(xHi, nnMax ?? xHi)
-    );
-
-    // Prevent label collision at right ends
-    let allLabelY = allSeg?.y2 ?? scatterTop;
-    let noNcrLabelY = noNcrSeg?.y2 ?? scatterTop + 20;
-    if (allSeg && noNcrSeg && Math.abs(allLabelY - noNcrLabelY) < 16) {
-      if (allLabelY <= noNcrLabelY) {
-        allLabelY -= 8;
-        noNcrLabelY += 8;
-      } else {
-        allLabelY += 8;
-        noNcrLabelY -= 8;
-      }
-    }
-
-    return { allSeg, noNcrSeg, allLabelY, noNcrLabelY };
-  }, [effectiveLogX, scatter.trendAll, scatter.trendExclNcr, scatter.allPoints, xLo, xHi, yMin, yMax, xScale, yScale]);
-
-  // Year-by-year correlation chart scales: 0 to 1 unless any value is negative
   const hasNegativeCorr = useMemo(
-    () => scatter.yearlyCorrs.some((c) => c.rAllValid < 0 || c.rExclNcr < 0),
+    () => scatter.yearlyCorrs.some((c) => c.r < 0),
     [scatter.yearlyCorrs]
   );
 
   const rDomain: [number, number] = useMemo(() => {
     if (!hasNegativeCorr) return [0, 1];
-    const minR = Math.min(...scatter.yearlyCorrs.flatMap((c) => [c.rAllValid, c.rExclNcr]));
-    const maxR = Math.max(...scatter.yearlyCorrs.flatMap((c) => [c.rAllValid, c.rExclNcr]));
-    const lo = Math.min(-0.5, Math.floor(minR * 2) / 2);
-    const hi = Math.max(0.5, Math.ceil(maxR * 2) / 2);
-    return [Math.max(-1, lo), Math.min(1, hi)];
+    const minR = Math.min(...scatter.yearlyCorrs.map((c) => c.r));
+    const maxR = Math.max(...scatter.yearlyCorrs.map((c) => c.r));
+    return [
+      Math.max(-1, Math.min(-0.5, Math.floor(minR * 2) / 2)),
+      Math.min(1, Math.max(0.5, Math.ceil(maxR * 2) / 2)),
+    ];
   }, [hasNegativeCorr, scatter.yearlyCorrs]);
 
   const rGridTicks = useMemo(() => {
@@ -402,8 +354,7 @@ export function RelationshipScatterView({
       <table className="broadsheet-table">
         <caption>
           Figure 5 data: Housing Burden vs. {varDoc.label} (
-          {scope === 'pooled' ? '2013–2023' : `Year ${scope}`}
-          {excludeNcr ? ', without NCR' : ''}).
+          {scope === 'pooled' ? '2013–2023' : `Year ${scope}`}, all valid regions).
         </caption>
         <thead>
           <tr>
@@ -440,7 +391,8 @@ export function RelationshipScatterView({
       <p className="table-footnote">
         Note: Within 2013–2023, FIES housing burden survey years are 2015, 2018, and 2021; other
         years are marked est. (2022–2023 identical across all 17 regions). Real GRDP workbook values
-        are in thousand ₱ (constant 2018 prices); GRDP per capita is in ₱ (current prices).
+        are in thousand ₱ (constant 2018 prices); GRDP per capita is in ₱ (current prices; Region I
+        omitted).
       </p>
     </div>
   );
@@ -450,14 +402,13 @@ export function RelationshipScatterView({
       <div className="container">
         <div className="section-header-row">
           <div>
-            <div className="section-kicker">Economic Relationships</div>
+            <div className="section-kicker">Economic relationships</div>
             <h2 id="relationships-heading" className="section-title" tabIndex={-1}>
-              How Housing Burden Relates to Regional Economy, Inflation, and Population
+              How Housing Burden Relates to Regional Economy and Population
             </h2>
             <p className="section-lead">
-              See how housing burden moves alongside regional income, total economic output,
-              inflation, and population from 2013 to 2023. Use the <strong>NCR Filter</strong> at
-              the top to compare correlations with and without Metro Manila.
+              Explore how regional housing burden moves alongside GRDP per capita, Real GRDP, and
+              Total Population across all valid Philippine regions from 2013 to 2023.
             </p>
           </div>
         </div>
@@ -469,9 +420,9 @@ export function RelationshipScatterView({
           title={scatterFindingTitle}
           subtitle={`Each point represents one region-year (${
             effectiveLogX ? 'log scale' : 'regular scale'
-          }). Correlation (r) is computed on raw (untransformed) values and does not change when toggling Regular vs. Log Scale. Click any year bar below to isolate that year.`}
-          sourceLine="Source: PSA FIES, Regional Accounts, CPI, and Census series compiled in All Data for Housing Burden.xlsx."
-          filenameBase={`figure-5-scatter-${covariate}-${scope}${excludeNcr ? '-excl-ncr' : ''}`}
+          }). Correlation (r) is always computed on raw (untransformed) values and does not change when toggling Regular vs. Log Scale. Click any year bar below to isolate that year.`}
+          sourceLine="Source: PSA FIES, Regional Accounts, and Census series (2013–2023) compiled in All Data for Housing Burden.xlsx."
+          filenameBase={`figure-5-scatter-${covariate}-${scope}`}
           svgRef={svgRef}
           csvData={figureCsvData}
           highlighted={highlighted}
@@ -480,7 +431,7 @@ export function RelationshipScatterView({
               <div className="cartogram-toolbar-row">
                 <div className="control-group">
                   <span className="control-label" id="scatter-cov-label">
-                    Compare Against
+                    Compare against
                   </span>
                   <div className="segmented" role="group" aria-labelledby="scatter-cov-label">
                     {COVARIATE_TABS.map((tab) => (
@@ -501,7 +452,7 @@ export function RelationshipScatterView({
               <div className="cartogram-toolbar-row">
                 <div className="control-group">
                   <label htmlFor="scatter-scope-select" className="control-label">
-                    Years Shown
+                    Years shown
                   </label>
                   <select
                     id="scatter-scope-select"
@@ -522,11 +473,11 @@ export function RelationshipScatterView({
                       </option>
                     ))}
                   </select>
-                  {activeGlobalYear >= 2013 && scope !== activeGlobalYear && (
+                  {scope !== activeGlobalYear && (
                     <button
                       type="button"
                       className="btn btn-sm btn-subtle"
-                      onClick={() => onChangeScope(activeGlobalYear as PanelYear)}
+                      onClick={() => onChangeScope(activeGlobalYear)}
                     >
                       Match Year ({activeGlobalYear})
                     </button>
@@ -550,12 +501,6 @@ export function RelationshipScatterView({
                       type="button"
                       className="segmented-btn"
                       aria-pressed={effectiveLogX}
-                      disabled={!canUseLogX}
-                      title={
-                        canUseLogX
-                          ? 'Switch horizontal axis to logarithmic scale'
-                          : 'Log scale is unavailable when values include zero or negative numbers'
-                      }
                       onClick={() => onChangeScale('log')}
                     >
                       Log Scale
@@ -567,58 +512,59 @@ export function RelationshipScatterView({
           }
           tableView={tableView}
         >
-          {/* Three Distinct Non-Duplicated Correlation Summary Cells */}
+          {/* Three Non-Duplicated Correlation Summary Cells */}
           <div className="scatter-meta-strip" role="region" aria-label="Correlation summary">
             <div className="scatter-meta-cell">
               <div className="ledger-label">
-                All Regions ({scope === 'pooled' ? '2013–23' : scope})
+                {scope === 'pooled' ? 'Pooled correlation (2013–23)' : `Single-year correlation (${scope})`}
               </div>
               <div
                 className="ledger-value"
-                style={{
-                  color: !excludeNcr ? 'var(--accent-cobalt)' : 'var(--ink-muted)',
-                  fontSize: '1.35rem',
-                }}
+                style={{ color: 'var(--accent-cobalt)', fontSize: '1.35rem' }}
               >
-                r = {formatCorrelationR(scatter.activeCorr.rAllValid)}
+                r = {formatCorrelationR(activeR)}
               </div>
-              <div className="ledger-sub num">
-                {formatPanelCountLabel(scatter.activeCorr.nAllValid, scope)}
-              </div>
+              <div className="ledger-sub num">{formatPanelCountLabel(activeN, scope)}</div>
             </div>
 
             <div className="scatter-meta-cell">
-              <div className="ledger-label">
-                Without NCR ({scope === 'pooled' ? '2013–23' : scope})
-              </div>
-              <div
-                className="ledger-value"
-                style={{
-                  color: excludeNcr ? 'var(--accent-vermilion)' : 'var(--ink-secondary)',
-                  fontSize: '1.35rem',
-                }}
-              >
-                r = {formatCorrelationR(scatter.activeCorr.rExclNcr)}
-              </div>
-              <div className="ledger-sub num">
-                {formatPanelCountLabel(scatter.activeCorr.nExclNcr, scope)}
-              </div>
-            </div>
-
-            <div className="scatter-meta-cell">
-              <div className="ledger-label">Effect of NCR on r</div>
+              <div className="ledger-label">Overall pooled r (2013–23)</div>
               <div className="ledger-value" style={{ fontSize: '1.35rem' }}>
-                {formatCorrelationR(ncrEffectOnR)}
+                r = {formatCorrelationR(pooledR)}
               </div>
-              <div className="ledger-sub">
-                {ncrEffectOnR >= 0
-                  ? `Including NCR raises r by +${Math.abs(ncrEffectOnR).toFixed(2)}`
-                  : `Including NCR lowers r by ${Math.abs(ncrEffectOnR).toFixed(2)}`}
+              <div className="ledger-sub num">
+                {covariate === 'grdpPerCapita'
+                  ? '16 regions (Ilocos excluded)'
+                  : 'All 17 Philippine regions'}
               </div>
+            </div>
+
+            <div className="scatter-meta-cell">
+              <div className="ledger-label">Annual r range (2013–23)</div>
+              <div className="ledger-value" style={{ fontSize: '1.35rem' }}>
+                {formatCorrelationR(annualMinMax.min)} to {formatCorrelationR(annualMinMax.max)}
+              </div>
+              <div className="ledger-sub">Across 11 annual cross-sections</div>
             </div>
           </div>
 
-          {/* Shape + color legend + Active NCR filter badge beside scatter plot */}
+          {/* Contextual variable caveat (Ilocos exclusion / NIR boundary mismatch) */}
+          {covariate === 'grdpPerCapita' && (
+            <div className="causation-note" role="note" style={{ marginTop: 0, marginBottom: '0.75rem' }}>
+              <strong>Sample note:</strong> Region I (Ilocos Region) is omitted from GRDP per capita
+              charts and correlations (n = 16 regions, 176 region-years) because its workbook series
+              increments by +1/year (59,312 to 59,322). Ilocos is retained in Real GRDP.
+            </div>
+          )}
+          {covariate === 'population' && (
+            <div className="causation-note" role="note" style={{ marginTop: 0, marginBottom: '0.75rem' }}>
+              <strong>Boundary caveat:</strong> Regional population uses post-NIR 2024 Census
+              boundaries, giving Western Visayas (−40.4%) and Central Visayas (−18.6%) smaller
+              population footprints than their pre-NIR Housing Burden and GRDP series.
+            </div>
+          )}
+
+          {/* Shape + color legend */}
           <div
             style={{
               display: 'flex',
@@ -627,16 +573,14 @@ export function RelationshipScatterView({
               alignItems: 'center',
               gap: '0.5rem 1.25rem',
               marginBottom: '0.5rem',
-              fontSize: '0.78rem',
+              fontSize: '0.82rem',
               color: 'var(--ink-secondary)',
             }}
           >
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1.1rem' }}>
-              {!excludeNcr && (
-                <span>
-                  <strong style={{ color: '#B33A1A' }}>◆</strong> NCR (diamond)
-                </span>
-              )}
+              <span>
+                <strong style={{ color: '#B33A1A' }}>◆</strong> NCR (diamond)
+              </span>
               <span>
                 <strong style={{ color: GROUP_STYLE.Luzon.color }}>●</strong> {GROUP_STYLE.Luzon.label}
               </span>
@@ -649,15 +593,12 @@ export function RelationshipScatterView({
                 {GROUP_STYLE.Mindanao.label}
               </span>
               <span>
-                <strong>●</strong> Solid = Survey year · <strong>○</strong> Hollow = Estimated year
+                <strong>●</strong> Solid = Survey year (2015, 2018, 2021) · <strong>○</strong> Hollow = Est.
               </span>
             </div>
-            <span className="chart-filter-badge" aria-label={`Active NCR filter: ${activeFilterBadge}`}>
-              Filter: <strong>{activeFilterBadge}</strong>
-            </span>
           </div>
 
-          {/* Unified SVG: Top = Scatter Plot with 2 Labeled Trendlines, Bottom = Year-by-Year Correlation Strip */}
+          {/* Unified SVG: Top = Scatter Plot, Bottom = Year-by-Year Correlation Strip */}
           <div className="chart-scroll-x">
             <svg
               ref={svgRef}
@@ -667,10 +608,9 @@ export function RelationshipScatterView({
               role="img"
               aria-label={`Scatter plot of Housing Burden versus ${varDoc.label} (${
                 scope === 'pooled' ? '2013 to 2023' : scope
-              }), correlation r = ${formatCorrelationR(activeR)} (${activeN} region-years), followed by an annual 2013 to 2023 correlation comparison bar chart.`}
+              }), correlation r = ${formatCorrelationR(activeR)} (${activeN} observations), followed by an annual 2013 to 2023 correlation bar chart.`}
               style={{ display: 'block', width: '100%', height: 'auto' }}
             >
-              {/* === PANEL A: SCATTER PLOT === */}
               {yTicks.map((tick, idx) => (
                 <g key={idx}>
                   <line
@@ -717,20 +657,6 @@ export function RelationshipScatterView({
                 </g>
               ))}
 
-              {/* Explicit x = 0 vertical rule on Inflation */}
-              {isInflation && (
-                <line
-                  x1={xScale(0)}
-                  y1={scatterTop}
-                  x2={xScale(0)}
-                  y2={scatterBottomY}
-                  stroke="#111315"
-                  strokeWidth={1.1}
-                  strokeDasharray="3 3"
-                />
-              )}
-
-              {/* Y-axis spine with non-zero break (//) */}
               <line
                 x1={padL}
                 y1={scatterTop}
@@ -756,7 +682,6 @@ export function RelationshipScatterView({
                 0
               </text>
 
-              {/* X-axis spine + optional non-zero break */}
               {needsXBreak ? (
                 <>
                   <line
@@ -793,7 +718,6 @@ export function RelationshipScatterView({
                 />
               )}
 
-              {/* Axis labels */}
               <text
                 transform={`translate(18, ${(scatterTop + scatterBottomY) / 2}) rotate(-90)`}
                 textAnchor="middle"
@@ -815,57 +739,27 @@ export function RelationshipScatterView({
                 {effectiveLogX ? ' — log scale' : ''})
               </text>
 
-              {/* Two Labeled Trendlines: All Regions & Without NCR */}
-              {dualTrends?.allSeg && (
+              {/* Linear trendline (all valid regions) */}
+              {trendSegment && (
                 <g>
                   <line
-                    x1={dualTrends.allSeg.x1}
-                    y1={dualTrends.allSeg.y1}
-                    x2={dualTrends.allSeg.x2}
-                    y2={dualTrends.allSeg.y2}
+                    x1={trendSegment.x1}
+                    y1={trendSegment.y1}
+                    x2={trendSegment.x2}
+                    y2={trendSegment.y2}
                     stroke="#1D4E89"
-                    strokeWidth={excludeNcr ? 1.4 : 2}
+                    strokeWidth={2}
                     strokeDasharray="6 4"
-                    opacity={excludeNcr ? 0.55 : 0.9}
+                    opacity={0.9}
                   />
                   <text
-                    x={dualTrends.allSeg.x2 + 6}
-                    y={dualTrends.allLabelY + 4}
+                    x={trendSegment.x2 + 6}
+                    y={trendSegment.y2 + 4}
                     fontSize={12}
                     fontWeight={700}
                     fill="#1D4E89"
                   >
-                    All regions
-                  </text>
-                </g>
-              )}
-
-              {dualTrends?.noNcrSeg && (
-                <g>
-                  <line
-                    x1={dualTrends.noNcrSeg.x1}
-                    y1={dualTrends.noNcrSeg.y1}
-                    x2={dualTrends.noNcrSeg.x2}
-                    y2={dualTrends.noNcrSeg.y2}
-                    stroke="#B33A1A"
-                    strokeWidth={excludeNcr ? 2 : 1.7}
-                    strokeDasharray="3 3"
-                    opacity={0.9}
-                  />
-                  <text
-                    x={Math.min(dualTrends.noNcrSeg.x2 + 6, svgW - padR + 6)}
-                    y={dualTrends.noNcrLabelY + 4}
-                    fontSize={12}
-                    fontWeight={700}
-                    fill="#B33A1A"
-                    style={{
-                      paintOrder: 'stroke',
-                      stroke: '#FAF8F4',
-                      strokeWidth: 4,
-                      strokeLinejoin: 'round',
-                    }}
-                  >
-                    Without NCR
+                    Linear fit
                   </text>
                 </g>
               )}
@@ -877,7 +771,6 @@ export function RelationshipScatterView({
                 const isNcr = pt.region.id === 13;
                 const isSelectedReg = pt.region.id === selectedRegionId;
                 const isHovered = pt.key === hoveredKey;
-                const isNegInf = covariate === 'inflation' && pt.x < 0;
 
                 const fill = isNcr ? '#B33A1A' : GROUP_STYLE[pt.region.islandGroup].color;
                 const baseR =
@@ -948,23 +841,23 @@ export function RelationshipScatterView({
                       stroke={isSelectedReg || isHovered ? '#111315' : '#FFFDF9'}
                       opacity={opacity}
                     />
-                    {(scope !== 'pooled' || isHovered || isNegInf) && (
+                    {(scope !== 'pooled' || isHovered) && (
                       <text
                         x={cx + (cx > svgW - padR - 55 ? -8 : 8)}
                         y={cy + 3.5}
                         textAnchor={cx > svgW - padR - 55 ? 'end' : 'start'}
-                        fontSize={9.5}
+                        fontSize={10.5}
                         fontWeight={isSelectedReg || isHovered || isNcr ? 700 : 500}
                         fill="#111315"
                         style={{
                           paintOrder: 'stroke',
                           stroke: '#FFFDF9',
-                          strokeWidth: 3,
+                          strokeWidth: 3.5,
                           strokeLinejoin: 'round',
                           pointerEvents: 'none',
                         }}
                       >
-                        {isNegInf ? 'NCR 15 (-0.1%)' : pt.region.code}
+                        {pt.region.code}
                       </text>
                     )}
                   </g>
@@ -980,56 +873,37 @@ export function RelationshipScatterView({
                 stroke="#D6CFC2"
                 strokeWidth={1}
               />
-              {/* Title + Active Filter Tag + Clear Legend + Non-overlapping Overall r readout */}
               <text x={padL} y={stripHeaderY} fontSize={13} fontWeight={700} fill="#111315">
                 Year-by-year correlation (r), 2013–2023
               </text>
-              <text
-                x={svgW - 24}
-                y={stripHeaderY}
-                textAnchor="end"
-                fontSize={12}
-                fontWeight={600}
-                fill={excludeNcr ? '#B33A1A' : '#1D4E89'}
-              >
-                Active filter: {activeFilterBadge}
-              </text>
 
-              {/* Inline SVG Legend right-aligned above chart (zero overlap with 2023 bar!) */}
               <g transform={`translate(${padL}, ${stripHeaderY + 18})`}>
                 <rect x={0} y={-9} width={11} height={10} fill="#1D4E89" />
                 <text x={16} y={0} fontSize={12} fill="#333940">
-                  Bar = All regions
-                </text>
-
-                <circle cx={136} cy={-4} r={4.5} fill="#FFFDF9" stroke="#B33A1A" strokeWidth={1.8} />
-                <text x={146} y={0} fontSize={12} fill="#333940">
-                  Dot = Without NCR
+                  Annual r ({covariate === 'grdpPerCapita' ? '16 regions' : '17 regions'})
                 </text>
 
                 <line
-                  x1={284}
+                  x1={206}
                   y1={-4}
-                  x2={308}
+                  x2={230}
                   y2={-4}
-                  stroke={excludeNcr ? '#B33A1A' : '#1D4E89'}
+                  stroke="#1D4E89"
                   strokeWidth={1.8}
                   strokeDasharray="4 3"
                 />
                 <text
-                  x={314}
+                  x={236}
                   y={0}
                   fontSize={12}
                   fontWeight={700}
-                  fill={excludeNcr ? '#B33A1A' : '#1D4E89'}
+                  fill="#1D4E89"
                   className="data-num"
                 >
-                  Overall r ({excludeNcr ? 'without NCR' : 'all regions'}) ={' '}
-                  {formatCorrelationR(pooledR)}
+                  Overall pooled r = {formatCorrelationR(pooledR)}
                 </text>
               </g>
 
-              {/* Dynamic r-axis gridlines (0 to 1 unless negative values exist) */}
               {rGridTicks.map((rv) => (
                 <g key={rv}>
                   <line
@@ -1053,40 +927,27 @@ export function RelationshipScatterView({
                 </g>
               ))}
 
-              {/* Overall r dashed horizontal reference line (label lives cleanly in legend above!) */}
               <line
                 x1={padL}
                 y1={rYScale(pooledR)}
                 x2={svgW - 24}
                 y2={rYScale(pooledR)}
-                stroke={excludeNcr ? '#B33A1A' : '#1D4E89'}
-                strokeWidth={1.4}
+                stroke="#1D4E89"
+                strokeWidth={1.5}
                 strokeDasharray="4 3"
               />
 
-              {/* 11 Interactive Year Bars (All regions) + Dots (Without NCR) with BOTH values labeled */}
               {scatter.yearlyCorrs.map((item, barIdx) => {
                 const bx = rBandScale(item.year) ?? padL;
                 const bw = rBandScale.bandwidth();
                 const cx = bx + bw / 2;
 
                 const y0 = rYScale(0);
-                const yAll = rYScale(item.rAllValid);
-                const yNoNcr = rYScale(item.rExclNcr);
-
-                const barY = Math.min(y0, yAll);
-                const barH = Math.max(2, Math.abs(yAll - y0));
+                const yVal = rYScale(item.r);
+                const barY = Math.min(y0, yVal);
+                const barH = Math.max(2, Math.abs(yVal - y0));
                 const isSelectedYr = scope === item.year;
-
-                // Position bar label & dot label cleanly so they never collide
-                const barLabelY = item.rAllValid >= 0 ? barY - 4 : barY + barH + 10;
-                const dotTooCloseToBarLbl = Math.abs(yNoNcr - barLabelY) < 13;
-                const dotLabelY =
-                  item.rExclNcr <= item.rAllValid
-                    ? Math.min(stripTop + stripH - 3, yNoNcr + 13)
-                    : dotTooCloseToBarLbl
-                      ? yNoNcr - 14
-                      : yNoNcr - 7;
+                const barLabelY = item.r >= 0 ? barY - 5 : barY + barH + 12;
 
                 const handleBarKeyDown = (e: KeyboardEvent<SVGGElement>): void => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -1114,7 +975,7 @@ export function RelationshipScatterView({
                     role="button"
                     tabIndex={0}
                     aria-pressed={isSelectedYr}
-                    aria-label={`${item.year} correlation for ${varDoc.shortLabel}: all regions r = ${formatCorrelationR(item.rAllValid)}, without NCR r = ${formatCorrelationR(item.rExclNcr)}. Press Enter to isolate ${item.year}, Escape for all years, or arrow keys to move years.`}
+                    aria-label={`${item.year} correlation for ${varDoc.shortLabel}: r = ${formatCorrelationR(item.r)} (${item.n} regions). Press Enter to isolate ${item.year}, Escape for all years, or arrow keys to move years.`}
                     onClick={() => onChangeScope(isSelectedYr ? 'pooled' : item.year)}
                     onKeyDown={handleBarKeyDown}
                   >
@@ -1136,62 +997,27 @@ export function RelationshipScatterView({
                       strokeWidth={2.5}
                       opacity={0}
                     />
-
-                    {/* Bar = All regions */}
                     <rect
                       x={bx}
                       y={barY}
                       width={bw}
                       height={barH}
-                      fill={item.rAllValid >= 0 ? '#1D4E89' : '#6E7781'}
-                      fillOpacity={excludeNcr ? 0.35 : 0.88}
+                      fill="#1D4E89"
+                      fillOpacity={isSelectedYr ? 1 : 0.85}
                       stroke={isSelectedYr ? '#111315' : 'none'}
                       strokeWidth={isSelectedYr ? 1.8 : 0}
                     />
-
-                    {/* All-regions bar value */}
                     <text
                       x={cx}
                       y={barLabelY}
                       textAnchor="middle"
-                      fontSize={11}
-                      fontWeight={!excludeNcr || isSelectedYr ? 700 : 500}
+                      fontSize={11.5}
+                      fontWeight={700}
                       fill="#111315"
                       className="data-num"
                     >
-                      {item.rAllValid.toFixed(2)}
+                      {item.r.toFixed(2)}
                     </text>
-
-                    {/* Dot = Without NCR */}
-                    <circle
-                      cx={cx}
-                      cy={yNoNcr}
-                      r={excludeNcr ? 4.8 : 3.8}
-                      fill={excludeNcr ? '#B33A1A' : '#FFFDF9'}
-                      stroke={excludeNcr ? '#FFFDF9' : '#B33A1A'}
-                      strokeWidth={1.8}
-                    />
-
-                    {/* Without-NCR dot value */}
-                    <text
-                      x={cx}
-                      y={dotLabelY}
-                      textAnchor="middle"
-                      fontSize={10.5}
-                      fontWeight={excludeNcr ? 700 : 600}
-                      fill={excludeNcr ? '#94280E' : '#111315'}
-                      className="data-num"
-                      style={{
-                        paintOrder: 'stroke',
-                        stroke: '#FAF8F4',
-                        strokeWidth: 3.5,
-                        strokeLinejoin: 'round',
-                      }}
-                    >
-                      {item.rExclNcr.toFixed(2)}
-                    </text>
-
-                    {/* Year label */}
                     <text
                       x={cx}
                       y={stripTop + stripH + 20}
@@ -1209,7 +1035,6 @@ export function RelationshipScatterView({
             </svg>
           </div>
 
-          {/* Live Hovered / Focused Point Readout */}
           {hoveredPoint && (
             <div className="chart-readout-strip" aria-live="polite">
               <div>
@@ -1234,7 +1059,6 @@ export function RelationshipScatterView({
             </div>
           )}
 
-          {/* Single Non-Duplicated Correlation Note */}
           <div className="causation-note" role="note">
             <strong>Note:</strong> Correlation (<em>r</em>) measures how closely two indicators move
             together on a scale from −1 to +1. A strong correlation does not prove that one factor

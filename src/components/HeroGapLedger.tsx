@@ -17,15 +17,14 @@ import { FigurePlate } from './FigurePlate';
 interface HeroGapLedgerProps {
   year: BurdenYear;
   selectedRegionId: RegionId;
-  excludeNcr: boolean;
   highlighted?: boolean;
   onSelectYear: (year: BurdenYear) => void;
   onSelectRegion: (regionId: RegionId) => void;
 }
 
 const MILESTONES: Array<{ year: BurdenYear; label: string; note: string }> = [
-  { year: 2009, label: '2009', note: 'Start' },
-  { year: 2018, label: '2018', note: 'Low' },
+  { year: 2013, label: '2013', note: 'Baseline' },
+  { year: 2018, label: '2018', note: 'Trough' },
   { year: 2021, label: '2021', note: 'Peak' },
   { year: 2023, label: '2023', note: 'Latest' },
 ];
@@ -74,7 +73,6 @@ function boxesOverlap(a: RectBox, b: RectBox): boolean {
 export function HeroGapLedger({
   year,
   selectedRegionId,
-  excludeNcr,
   highlighted = false,
   onSelectYear,
   onSelectRegion,
@@ -83,10 +81,7 @@ export function HeroGapLedger({
   const dotRefs = useRef<Partial<Record<RegionId, SVGGElement | null>>>({});
   const [hoveredId, setHoveredId] = useState<RegionId | null>(null);
 
-  const { rows, aggregate } = useMemo(
-    () => getRankedBurdenForYear(year, excludeNcr),
-    [year, excludeNcr]
-  );
+  const { rows, aggregate } = useMemo(() => getRankedBurdenForYear(year), [year]);
 
   const highestRegion = getRegionMeta(aggregate.max.regionId);
   const lowestRegion = getRegionMeta(aggregate.min.regionId);
@@ -95,7 +90,7 @@ export function HeroGapLedger({
   const ncrValue = getBurdenValue(13, year);
 
   const domainMin = 60;
-  const domainMax = excludeNcr ? 155 : 190;
+  const domainMax = 190;
 
   const svgWidth = 700;
   const svgHeight = 320;
@@ -106,25 +101,21 @@ export function HeroGapLedger({
 
   const xScale = useMemo(
     () => scaleLinear().domain([domainMin, domainMax]).range([plotLeft + 34, plotRight]),
-    [domainMin, domainMax, plotLeft, plotRight]
+    [plotLeft, plotRight]
   );
 
   const ticks = useMemo(() => {
     const out: number[] = [];
-    const step = excludeNcr ? 15 : 20;
-    for (let v = domainMin; v <= domainMax; v += step) {
+    for (let v = domainMin; v <= domainMax; v += 20) {
       out.push(v);
     }
     return out;
-  }, [domainMin, domainMax, excludeNcr]);
+  }, []);
 
-  // Compute non-overlapping dot coordinates within each island-group swimlane
   const positionedDots = useMemo<PositionedDot[]>(() => {
-    const activeRows = rows.filter((r) => !r.excludedByToggle);
     const out: PositionedDot[] = [];
-
     for (const lane of ISLAND_LANES) {
-      const laneItems = activeRows
+      const laneItems = rows
         .filter((r) => r.region.islandGroup === lane.group)
         .sort((a, b) => a.value - b.value);
 
@@ -151,7 +142,7 @@ export function HeroGapLedger({
           name: item.region.name,
           islandGroup: lane.group,
           value: item.value,
-          rank: item.rank ?? 0,
+          rank: item.rank,
           cx,
           cy: lane.y + chosenOffset,
         });
@@ -160,25 +151,31 @@ export function HeroGapLedger({
     return out;
   }, [rows, xScale]);
 
-  // Collision-aware label placement: always labels NCR (or highest), lowest (e.g. BARMM), selected, and hovered
   const placedLabels = useMemo<PlacedLabel[]>(() => {
     const targetIds: RegionId[] = [];
     const addTarget = (id: RegionId | null): void => {
       if (id !== null && !targetIds.includes(id)) targetIds.push(id);
     };
 
-    if (!excludeNcr) addTarget(13); // Always label NCR when included
+    addTarget(13);
     addTarget(aggregate.max.regionId);
     addTarget(aggregate.min.regionId);
     addTarget(selectedRegionId);
     addTarget(hoveredId);
-    // Label additional regional reference points (runner-up & island leaders) if space allows cleanly
-    const secondHighest = rows.find((r) => !r.excludedByToggle && r.rank === 2);
+    const secondHighest = rows.find((r) => r.rank === 2);
     if (secondHighest) addTarget(secondHighest.region.id);
     for (const grp of ['Visayas', 'Mindanao'] as IslandGroup[]) {
-      const grpHigh = rows.find((r) => !r.excludedByToggle && r.region.islandGroup === grp);
+      const grpHigh = rows.find((r) => r.region.islandGroup === grp);
       if (grpHigh) addTarget(grpHigh.region.id);
     }
+
+    const mustLabel = new Set<RegionId>([
+      13,
+      aggregate.max.regionId,
+      aggregate.min.regionId,
+      selectedRegionId,
+      ...(hoveredId !== null ? [hoveredId] : []),
+    ]);
 
     const dotBoxes: RectBox[] = positionedDots.map((d) => ({
       x1: d.cx - 8,
@@ -188,14 +185,6 @@ export function HeroGapLedger({
     }));
     const labelBoxes: RectBox[] = [];
     const out: PlacedLabel[] = [];
-
-    const mustLabel = new Set<RegionId>([
-      aggregate.max.regionId,
-      aggregate.min.regionId,
-      selectedRegionId,
-      ...(excludeNcr ? [] : ([13] as RegionId[])),
-      ...(hoveredId !== null ? [hoveredId] : []),
-    ]);
 
     for (const rid of targetIds) {
       const dot = positionedDots.find((d) => d.regionId === rid);
@@ -211,7 +200,6 @@ export function HeroGapLedger({
         anchor: 'start' | 'middle' | 'end';
         needsLeader: boolean;
       }> = [
-        // Prefer directly above or below with a short leader line so neighboring dots never obscure labels (fixes BARMM!)
         { lx: dot.cx, ly: dot.cy - 18, anchor: 'middle', needsLeader: true },
         { lx: dot.cx, ly: dot.cy + 24, anchor: 'middle', needsLeader: true },
         { lx: dot.cx - 12, ly: dot.cy + 4, anchor: 'end', needsLeader: false },
@@ -256,7 +244,6 @@ export function HeroGapLedger({
         for (const lb of labelBoxes) {
           if (boxesOverlap(box, lb)) penalty += 50;
         }
-        // Slight preference for staying inside own lane band
         const lane = ISLAND_LANES.find((l) => l.group === dot.islandGroup);
         if (lane && (clampedY < lane.y - 34 || clampedY > lane.y + 34)) {
           penalty += 8;
@@ -269,7 +256,6 @@ export function HeroGapLedger({
         if (penalty === 0) break;
       }
 
-      // Skip bonus (non-mandatory) labels if they would collide with existing labels
       if (!mustLabel.has(rid) && bestPenalty >= 50) continue;
 
       const finalX1 =
@@ -298,7 +284,7 @@ export function HeroGapLedger({
       });
     }
     return out;
-  }, [positionedDots, rows, excludeNcr, aggregate.max.regionId, aggregate.min.regionId, selectedRegionId, hoveredId, plotLeft, plotRight, margin.top, axisY]);
+  }, [positionedDots, rows, aggregate.max.regionId, aggregate.min.regionId, selectedRegionId, hoveredId, plotLeft, plotRight, margin.top, axisY]);
 
   const figureCsvData = useMemo(
     () => ({
@@ -311,28 +297,26 @@ export function HeroGapLedger({
         `Diff vs Regional Avg (${formatMetricValue('housingBurden', aggregate.simpleMean)})`,
       ],
       rows: rows.map((r) => [
-        r.excludedByToggle ? 'Excluded' : r.rank,
+        r.rank,
         r.region.code,
         r.region.name,
         r.region.islandGroup,
         r.value,
-        r.excludedByToggle ? '' : Number(r.diffFromMean.toFixed(2)),
+        Number(r.diffFromMean.toFixed(2)),
       ]),
     }),
     [rows, year, aggregate.simpleMean]
   );
 
-  const hoveredDot = hoveredId !== null ? positionedDots.find((d) => d.regionId === hoveredId) ?? null : null;
+  const hoveredDot =
+    hoveredId !== null ? positionedDots.find((d) => d.regionId === hoveredId) ?? null : null;
 
   const activeInspectId = hoveredId ?? selectedRegionId;
   const inspectedRow = rows.find((r) => r.region.id === activeInspectId) ?? rows[0];
   const isEstYear = isEstimatedYear('housingBurden', year);
-
   const meanX = xScale(aggregate.simpleMean);
 
-  const heroHeadline = excludeNcr
-    ? `Outside Metro Manila, ${highestRegion.shortName}'s housing burden in ${year} is ${spreadRatio.toFixed(2)} times ${lowestRegion.shortName}'s level`
-    : `NCR has the highest housing burden in ${year} at ${formatMetricValue('housingBurden', ncrValue)}, or ${spreadRatio.toFixed(2)} times ${lowestRegion.shortName}'s level`;
+  const heroHeadline = `NCR has the highest housing burden in ${year} at ${formatMetricValue('housingBurden', ncrValue)}, or ${spreadRatio.toFixed(2)} times ${lowestRegion.shortName}'s level`;
 
   const tableView = (
     <div
@@ -343,8 +327,7 @@ export function HeroGapLedger({
     >
       <table className="broadsheet-table">
         <caption>
-          Figure 1 data: Housing burden across Philippine regions in {year} (
-          {excludeNcr ? 'excluding NCR from regional average and rank' : 'all 17 regions'}).
+          Figure 1 data: Housing burden across all 17 Philippine regions in {year}.
         </caption>
         <thead>
           <tr>
@@ -364,15 +347,9 @@ export function HeroGapLedger({
           {rows.map((row) => (
             <tr
               key={row.region.id}
-              className={
-                row.excludedByToggle
-                  ? 'row-excluded'
-                  : row.region.id === selectedRegionId
-                    ? 'row-selected'
-                    : undefined
-              }
+              className={row.region.id === selectedRegionId ? 'row-selected' : undefined}
             >
-              <td className="mono">{row.excludedByToggle ? 'Excl.' : `#${row.rank}`}</td>
+              <td className="mono">#{row.rank}</td>
               <td className="mono">{row.region.code}</td>
               <th scope="row">
                 <button
@@ -393,19 +370,14 @@ export function HeroGapLedger({
               </th>
               <td>{row.region.islandGroup}</td>
               <td className="num">{formatMetricValue('housingBurden', row.value)}</td>
-              <td className="num">
-                {row.excludedByToggle
-                  ? 'Excluded by toggle'
-                  : formatSignedDeltaPts(row.diffFromMean)}
-              </td>
+              <td className="num">{formatSignedDeltaPts(row.diffFromMean)}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <p className="table-footnote">
-        Note: FIES survey years are 2009, 2012, 2015, 2018, and 2021. Inter-survey years
-        (2010–2011, 2013–2014, 2016–2017, 2019–2020) are estimated, and 2022–2023 values are
-        identical across all 17 regions (marked est.).
+        Note: Within the 2013–2023 study window, FIES survey years are 2015, 2018, and 2021. Other
+        years are estimated (est.), and 2022–2023 values are identical across all 17 regions.
       </p>
     </div>
   );
@@ -458,11 +430,13 @@ export function HeroGapLedger({
           {thesisConfig.meta.thesisTitle}
         </h1>
         <p className="hero-standfirst">
-          <strong>{heroHeadline}.</strong> From 2009 to 2023, the average housing burden across
-          all 17 regions rose from <span className="num">98.45</span> to a peak of{' '}
+          <strong>{heroHeadline}.</strong> From 2013 to 2023, the simple average across all 17
+          regions rose from <span className="num">99.06</span> to a peak of{' '}
           <span className="num">114.23</span> in 2021 before settling at{' '}
-          <span className="num">108.60</span> in 2022–2023, with sharp regional differences—from
-          Caraga (<span className="num">+57.1%</span>) to CAR (<span className="num">−24.1%</span>).
+          <span className="num">108.60</span> in 2022–2023. Over the 11-year panel, regional shifts
+          ranged from <span className="num">+36.9%</span> in Cagayan Valley and{' '}
+          <span className="num">+30.7%</span> in Caraga to <span className="num">−11.8%</span> in
+          CAR.
         </p>
 
         {/* How to read this block */}
@@ -472,7 +446,7 @@ export function HeroGapLedger({
             <div>
               <dt>What the index measures</dt>
               <dd>
-                Regional housing burden across all 17 Philippine regions (2009–2023). Higher values
+                Regional housing burden across all 17 Philippine regions (2013–2023). Higher values
                 indicate heavier housing burden.
               </dd>
             </div>
@@ -480,24 +454,23 @@ export function HeroGapLedger({
               <dt>What 100 means</dt>
               <dd>
                 Values near 100 sit close to the typical regional level (the 17-region simple
-                average was <span className="num">98.45</span> in 2009 and{' '}
+                average was <span className="num">99.06</span> in 2013 and{' '}
                 <span className="num">108.60</span> in 2023).
               </dd>
             </div>
             <div>
               <dt>Survey vs. estimated years</dt>
               <dd>
-                Solid markers show FIES survey years (<span className="num">2009, 2012, 2015, 2018, 2021</span>).
+                Solid markers show FIES survey years (<span className="num">2015, 2018, 2021</span>).
                 Hollow markers and <code>est.</code> labels mark inter-survey estimates and{' '}
                 <span className="num">2022–2023</span> (identical across all 17 regions).
               </dd>
             </div>
             <div>
-              <dt>What the NCR filter does</dt>
+              <dt>Active study variables</dt>
               <dd>
-                Switches between <strong>All 17 regions</strong> and{' '}
-                <strong>Without NCR (16)</strong> so Metro Manila does not dominate scales,
-                averages, or correlations.
+                Balanced 2013–2023 panel (<span className="num">187</span> region-years): Housing
+                Burden, GRDP per capita, Real GRDP, and Total Population across all 17 regions.
               </dd>
             </div>
           </dl>
@@ -506,20 +479,15 @@ export function HeroGapLedger({
         {/* National Gap Ledger Summary Strip */}
         <div className="hero-ledger-strip" role="region" aria-label={`Key ${year} housing burden statistics`}>
           <div className="ledger-cell">
-            <div className="ledger-label">Highest Region ({year})</div>
+            <div className="ledger-label">Highest region ({year})</div>
             <div className="ledger-value ledger-value--accent">
               {formatMetricValue('housingBurden', aggregate.max.value)}
             </div>
-            <div className="ledger-sub">
-              {formatRegionLabel(highestRegion, 'full')}
-              {excludeNcr ? ' · Without NCR' : ''}
-            </div>
+            <div className="ledger-sub">{formatRegionLabel(highestRegion, 'full')}</div>
           </div>
 
           <div className="ledger-cell">
-            <div className="ledger-label">
-              Regional Average ({aggregate.n} regions)
-            </div>
+            <div className="ledger-label">Regional average (17 regions)</div>
             <div className="ledger-value ledger-value--cobalt">
               {formatMetricValue('housingBurden', aggregate.simpleMean)}
             </div>
@@ -530,17 +498,15 @@ export function HeroGapLedger({
           </div>
 
           <div className="ledger-cell">
-            <div className="ledger-label">Lowest Region ({year})</div>
+            <div className="ledger-label">Lowest region ({year})</div>
             <div className="ledger-value">
               {formatMetricValue('housingBurden', aggregate.min.value)}
             </div>
-            <div className="ledger-sub">
-              {formatRegionLabel(lowestRegion, 'full')}
-            </div>
+            <div className="ledger-sub">{formatRegionLabel(lowestRegion, 'full')}</div>
           </div>
 
           <div className="ledger-cell">
-            <div className="ledger-label">Highest vs. Lowest ({year})</div>
+            <div className="ledger-label">Highest vs. lowest ({year})</div>
             <div className="ledger-value">{spreadRatio.toFixed(2)}×</div>
             <div className="ledger-sub">
               {spreadRatio.toFixed(2)} times {lowestRegion.shortName}&apos;s level (
@@ -553,25 +519,17 @@ export function HeroGapLedger({
         <FigurePlate
           id="figure-1"
           figureNumber="Figure 1"
-          title={
-            excludeNcr
-              ? `${highestRegion.shortName}'s burden is ${spreadRatio.toFixed(2)} times ${lowestRegion.shortName}'s level without NCR, ${year}`
-              : `NCR's burden is ${spreadRatio.toFixed(2)} times ${lowestRegion.shortName}'s level, ${year}`
-          }
-          subtitle={
-            excludeNcr
-              ? `16 regions without NCR (NCR = ${formatMetricValue('housingBurden', ncrValue)} hidden so other regions are easier to compare). Click any dot to view that region below.`
-              : 'All 17 Philippine regions grouped by island compared against the regional average. Click any dot to view that region below.'
-          }
-          sourceLine="Source: PSA FIES series compiled in All Data for Housing Burden.xlsx. Solid markers = FIES survey years (2009, 2012, 2015, 2018, 2021); hollow markers = estimated/carried-forward years (2022–2023 are identical across all 17 regions)."
-          filenameBase={`figure-1-housing-burden-distribution-${year}${excludeNcr ? '-excl-ncr' : ''}`}
+          title={`NCR's burden is ${spreadRatio.toFixed(2)} times ${lowestRegion.shortName}'s level, ${year}`}
+          subtitle="All 17 Philippine regions grouped by island compared against the 17-region simple average. Click or focus any dot to inspect that region."
+          sourceLine="Source: PSA FIES series (2013–2023) compiled in All Data for Housing Burden.xlsx. Solid markers = FIES survey years (2015, 2018, 2021); hollow markers = estimated/carried-forward years (2022–2023 are identical across all 17 regions)."
+          filenameBase={`figure-1-housing-burden-distribution-${year}`}
           svgRef={svgRef}
           csvData={figureCsvData}
           highlighted={highlighted}
           toolbar={
             <div className="milestone-bar">
               <div className="control-group">
-                <span className="control-label">Key Years</span>
+                <span className="control-label">Key years</span>
                 <div className="milestone-buttons" role="group" aria-label="Jump to key year">
                   {MILESTONES.map((m) => (
                     <button
@@ -587,11 +545,6 @@ export function HeroGapLedger({
                   ))}
                 </div>
               </div>
-              {excludeNcr && (
-                <span className="status-pill">
-                  NCR ({formatMetricValue('housingBurden', ncrValue)}) hidden from chart &amp; average
-                </span>
-              )}
             </div>
           }
           tableView={tableView}
@@ -604,10 +557,9 @@ export function HeroGapLedger({
                 width="100%"
                 className="dotstrip-svg"
                 role="img"
-                aria-label={`Horizontal dot plot showing ${year} housing burden across ${aggregate.n} Philippine regions grouped by Luzon, Visayas, and Mindanao. Highest: ${highestRegion.name} at ${formatMetricValue('housingBurden', aggregate.max.value)}; regional average: ${formatMetricValue('housingBurden', aggregate.simpleMean)}; lowest: ${lowestRegion.name} at ${formatMetricValue('housingBurden', aggregate.min.value)}.`}
+                aria-label={`Horizontal dot plot showing ${year} housing burden across all 17 Philippine regions grouped by Luzon, Visayas, and Mindanao. Highest: ${highestRegion.name} at ${formatMetricValue('housingBurden', aggregate.max.value)}; regional average: ${formatMetricValue('housingBurden', aggregate.simpleMean)}; lowest: ${lowestRegion.name} at ${formatMetricValue('housingBurden', aggregate.min.value)}.`}
                 style={{ display: 'block', width: '100%', height: 'auto', overflow: 'visible' }}
               >
-                {/* Alternating island lane bands */}
                 {ISLAND_LANES.map((lane, idx) => (
                   <g key={lane.group}>
                     <rect
@@ -638,7 +590,6 @@ export function HeroGapLedger({
                   </g>
                 ))}
 
-                {/* Vertical gridlines */}
                 {ticks.map((tick) => {
                   const tx = xScale(tick);
                   return (
@@ -673,7 +624,6 @@ export function HeroGapLedger({
                   );
                 })}
 
-                {/* X-axis spine with explicit non-zero baseline break marker (//) */}
                 <line
                   x1={plotLeft}
                   y1={axisY}
@@ -727,7 +677,6 @@ export function HeroGapLedger({
                   Housing burden index (scale starts at {domainMin})
                 </text>
 
-                {/* Regional Average vertical benchmark rule */}
                 <line
                   x1={meanX}
                   y1={margin.top - 4}
@@ -746,21 +695,15 @@ export function HeroGapLedger({
                   fill="#1D4E89"
                   className="data-num"
                 >
-                  Regional avg ({aggregate.n}): {formatMetricValue('housingBurden', aggregate.simpleMean)}
+                  Regional avg (17): {formatMetricValue('housingBurden', aggregate.simpleMean)}
                 </text>
 
-                {/* Interactive Region Dots */}
                 {positionedDots.map((dot) => {
                   const isSelected = dot.regionId === selectedRegionId;
                   const isHovered = dot.regionId === hoveredId;
                   const isNcr = dot.regionId === 13;
 
-                  const fill = isNcr
-                    ? '#B33A1A'
-                    : isSelected
-                      ? '#111315'
-                      : '#485059';
-
+                  const fill = isNcr ? '#B33A1A' : isSelected ? '#111315' : '#485059';
                   const radius = isSelected || isHovered ? 7.5 : isNcr ? 6.5 : 5.5;
 
                   return (
@@ -773,7 +716,7 @@ export function HeroGapLedger({
                       role="button"
                       tabIndex={0}
                       aria-pressed={isSelected}
-                      aria-label={`${dot.name}, ${dot.islandGroup}: housing burden ${formatMetricValue('housingBurden', dot.value)} in ${year}, rank ${dot.rank} of ${aggregate.n}. Use arrow keys to move between dots, Enter to select, Escape to clear.`}
+                      aria-label={`${dot.name}, ${dot.islandGroup}: housing burden ${formatMetricValue('housingBurden', dot.value)} in ${year}, rank ${dot.rank} of 17. Use arrow keys to move between dots, Enter to select, Escape to clear.`}
                       style={{ cursor: 'pointer' }}
                       onClick={() => onSelectRegion(dot.regionId)}
                       onMouseEnter={() => setHoveredId(dot.regionId)}
@@ -783,7 +726,6 @@ export function HeroGapLedger({
                       onKeyDown={handleDotKeyDown(dot)}
                     >
                       <circle cx={dot.cx} cy={dot.cy} r={16} fill="transparent" />
-
                       <circle
                         className="dot-focus-ring"
                         cx={dot.cx}
@@ -830,7 +772,6 @@ export function HeroGapLedger({
                   );
                 })}
 
-                {/* Collision-resolved Callout Labels (rendered ABOVE all dots with leader lines + white halo) */}
                 {placedLabels.map((lbl) => {
                   const leaderEndY = lbl.labelY < lbl.dotY ? lbl.labelY + 3 : lbl.labelY - 11;
                   return (
@@ -866,7 +807,6 @@ export function HeroGapLedger({
                   );
                 })}
 
-                {/* Contextual hover / focus tooltip for any hovered or keyboard-focused dot */}
                 {hoveredDot && (() => {
                   const tipW = 198;
                   const tipH = 44;
@@ -897,7 +837,6 @@ export function HeroGapLedger({
               </svg>
             </div>
 
-            {/* Accessible live readout strip for hovered/focused/selected region */}
             {inspectedRow && (
               <div className="chart-readout-strip" aria-live="polite">
                 <div>
@@ -911,9 +850,8 @@ export function HeroGapLedger({
                     {year}: <strong>{formatMetricValue('housingBurden', inspectedRow.value)}</strong>
                   </span>
                   <span>
-                    {inspectedRow.excludedByToggle
-                      ? 'Hidden by NCR filter'
-                      : `Rank #${inspectedRow.rank} of ${aggregate.n} (${formatSignedDeltaPts(inspectedRow.diffFromMean)} vs. avg)`}
+                    Rank #{inspectedRow.rank} of 17 (
+                    {formatSignedDeltaPts(inspectedRow.diffFromMean)} vs. avg)
                   </span>
                 </div>
               </div>

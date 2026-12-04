@@ -1,5 +1,5 @@
 import { format } from 'd3-format';
-import { housingDataset, getRegionMeta } from './dataset';
+import { housingDataset } from './dataset';
 import type {
   BurdenYear,
   CorrelationStat,
@@ -11,12 +11,13 @@ import type {
   YearAggregate,
 } from '../types/data';
 
-export const FIES_BENCHMARK_YEARS: ReadonlySet<number> = new Set([2009, 2012, 2015, 2018, 2021]);
+/** Confirmed benchmark rounds within the 2013–2023 study window */
+export const FIES_BENCHMARK_YEARS: ReadonlySet<number> = new Set([2015, 2018, 2021]);
 export const CENSUS_BENCHMARK_YEARS: ReadonlySet<number> = new Set([2015, 2020]);
 
 /**
  * Returns true if the year is estimated / interpolated or identical carry-forward
- * rather than a confirmed survey/census benchmark year.
+ * rather than a confirmed survey/census benchmark year within 2013–2023.
  */
 export function isEstimatedYear(metric: MetricKey, year: number): boolean {
   if (metric === 'housingBurden') {
@@ -44,7 +45,7 @@ export function formatPanelCountLabel(
     const status = FIES_BENCHMARK_YEARS.has(scope) ? 'survey year' : 'est. year';
     return `${totalObs} regions (${status})`;
   }
-  // 2013–2023 has 11 years: 3 survey years (2015, 2018, 2021) + 8 estimated/unconfirmed years
+  // 2013–2023 has 11 years: 3 survey years (2015, 2018, 2021) + 8 estimated/carry-forward years
   const regionsCount = Math.round(totalObs / 11);
   const surveyCount = regionsCount * 3;
   const estCount = totalObs - surveyCount;
@@ -73,8 +74,6 @@ export function formatMetricValue(metric: MetricKey, value: number | null): stri
       }
       return `₱${fmtOneDec(pesos / 1_000_000_000)}B`;
     }
-    case 'inflation':
-      return `${fmtOneDec(value)}%`;
     case 'population':
       return `${fmtMillions(value / 1_000_000)}M`;
   }
@@ -87,7 +86,6 @@ export function formatAxisTick(metric: MetricKey, value: number): string {
     case 'grdpPerCapita':
       return value >= 1000 ? `₱${Math.round(value / 1000)}k` : `₱${fmtInt(value)}`;
     case 'realGrdp': {
-      // Workbook values are in thousand pesos -> convert to ₱B / ₱T
       const pesos = value * 1_000;
       if (pesos >= 1_000_000_000_000) {
         const t = pesos / 1_000_000_000_000;
@@ -95,8 +93,6 @@ export function formatAxisTick(metric: MetricKey, value: number): string {
       }
       return `₱${Math.round(pesos / 1_000_000_000)}B`;
     }
-    case 'inflation':
-      return `${fmtOneDec(value)}%`;
     case 'population': {
       const m = value / 1_000_000;
       return Number.isInteger(Number(m.toFixed(1))) ? `${Math.round(m)}M` : `${fmtOneDec(m)}M`;
@@ -127,7 +123,7 @@ export function formatRegionLabel(
   }
 }
 
-/** Map-consistent regional display order grouped by island (Luzon, Visayas, Mindanao). */
+/** North-to-south regional display order grouped by island (Luzon, Visayas, Mindanao). */
 export const MAP_ORDERED_REGION_IDS: Readonly<Record<'Luzon' | 'Visayas' | 'Mindanao', readonly RegionId[]>> = {
   Luzon: [1, 14, 2, 3, 13, 4, 17, 5],
   Visayas: [6, 7, 8],
@@ -143,8 +139,6 @@ export function formatExactTableValue(metric: MetricKey, value: number | null): 
       return `₱${fmtInt(value)}`;
     case 'realGrdp':
       return `₱${fmtInt(value)}`;
-    case 'inflation':
-      return `${fmtOneDec(value)}%`;
     case 'population':
       return fmtInt(value);
   }
@@ -165,10 +159,8 @@ export function formatCorrelationR(r: number): string {
   return `${sign}${Math.abs(r).toFixed(2)}`;
 }
 
-export function getMetricYears(metric: MetricKey): readonly number[] {
-  return metric === 'housingBurden'
-    ? housingDataset.metadata.burdenYears
-    : housingDataset.metadata.panelYears;
+export function getMetricYears(_metric: MetricKey): readonly PanelYear[] {
+  return housingDataset.metadata.panelYears;
 }
 
 export function getMetricValue(
@@ -186,22 +178,13 @@ export function getMetricValue(
       return series.grdpPerCapita[key] ?? null;
     case 'realGrdp':
       return series.realGrdp[key] ?? null;
-    case 'inflation':
-      return series.inflation[key] ?? null;
     case 'population':
       return series.population[key] ?? null;
   }
 }
 
-export function getMetricAggregate(
-  metric: MetricKey,
-  year: number,
-  excludeNcr: boolean
-): YearAggregate {
-  const list = excludeNcr
-    ? housingDataset.aggregates[metric].exclNcr
-    : housingDataset.aggregates[metric].allValid;
-  const agg = list.find((a) => a.year === year);
+export function getMetricAggregate(metric: MetricKey, year: number): YearAggregate {
+  const agg = housingDataset.aggregates[metric].allValid.find((a) => a.year === year);
   if (!agg) {
     throw new Error(`Missing aggregate for ${metric} year ${year}`);
   }
@@ -216,56 +199,44 @@ export function getBurdenValue(regionId: RegionId, year: BurdenYear): number {
   return val;
 }
 
-export function getBurdenAggregate(year: BurdenYear, excludeNcr: boolean): YearAggregate {
-  return getMetricAggregate('housingBurden', year, excludeNcr);
+export function getBurdenAggregate(year: BurdenYear): YearAggregate {
+  return getMetricAggregate('housingBurden', year);
 }
 
 export interface RankedRegionRow {
   region: RegionMeta;
   value: number;
-  rank: number | null;
-  excludedByToggle: boolean;
+  rank: number;
   diffFromMean: number;
   pctFromMean: number;
   flags: DataFlag[];
 }
 
-export function getRankedBurdenForYear(
-  year: BurdenYear,
-  excludeNcr: boolean
-): {
+export function getRankedBurdenForYear(year: BurdenYear): {
   rows: RankedRegionRow[];
   aggregate: YearAggregate;
 } {
-  const aggregate = getBurdenAggregate(year, excludeNcr);
-  const activeRegions = housingDataset.regions.filter((r) => !(excludeNcr && r.id === 13));
-  const sortedActive = [...activeRegions].sort(
+  const aggregate = getBurdenAggregate(year);
+  const sorted = [...housingDataset.regions].sort(
     (a, b) => getBurdenValue(b.id, year) - getBurdenValue(a.id, year)
   );
   const rankMap = new Map<RegionId, number>();
-  sortedActive.forEach((r, idx) => {
+  sorted.forEach((r, idx) => {
     rankMap.set(r.id, idx + 1);
   });
 
-  const rows: RankedRegionRow[] = housingDataset.regions.map((region) => {
+  const rows: RankedRegionRow[] = sorted.map((region) => {
     const value = getBurdenValue(region.id, year);
-    const excludedByToggle = excludeNcr && region.id === 13;
     const diffFromMean = value - aggregate.simpleMean;
     const pctFromMean = (diffFromMean / aggregate.simpleMean) * 100;
     return {
       region,
       value,
-      rank: excludedByToggle ? null : (rankMap.get(region.id) ?? null),
-      excludedByToggle,
+      rank: rankMap.get(region.id) ?? 0,
       diffFromMean,
       pctFromMean,
       flags: getActiveFlagsForCell('housingBurden', region.id, year),
     };
-  });
-
-  rows.sort((a, b) => {
-    if (a.excludedByToggle !== b.excludedByToggle) return a.excludedByToggle ? 1 : -1;
-    return b.value - a.value;
   });
 
   return { rows, aggregate };
@@ -277,15 +248,13 @@ export interface RegionDeltaRow {
   toValue: number;
   deltaPts: number;
   deltaPct: number;
-  rank: number | null;
-  excludedByToggle: boolean;
+  rank: number;
   flags: DataFlag[];
 }
 
 export function getBurdenDeltaRows(
   fromYear: BurdenYear,
-  toYear: BurdenYear,
-  excludeNcr: boolean
+  toYear: BurdenYear
 ): {
   rows: RegionDeltaRow[];
   meanFrom: number;
@@ -295,8 +264,8 @@ export function getBurdenDeltaRows(
   maxAbsPct: number;
   maxAbsPts: number;
 } {
-  const aggFrom = getBurdenAggregate(fromYear, excludeNcr);
-  const aggTo = getBurdenAggregate(toYear, excludeNcr);
+  const aggFrom = getBurdenAggregate(fromYear);
+  const aggTo = getBurdenAggregate(toYear);
   const meanDeltaPts = aggTo.simpleMean - aggFrom.simpleMean;
   const meanDeltaPct = (meanDeltaPts / aggFrom.simpleMean) * 100;
 
@@ -305,7 +274,6 @@ export function getBurdenDeltaRows(
     const toValue = getBurdenValue(region.id, toYear);
     const deltaPts = toValue - fromValue;
     const deltaPct = (deltaPts / fromValue) * 100;
-    const excludedByToggle = excludeNcr && region.id === 13;
     const flags = getActiveFlagsForSpan('housingBurden', region.id, fromYear, toYear);
     return {
       region,
@@ -313,29 +281,18 @@ export function getBurdenDeltaRows(
       toValue,
       deltaPts,
       deltaPct,
-      rank: null as number | null,
-      excludedByToggle,
       flags,
     };
   });
 
-  const active = baseRows.filter((r) => !r.excludedByToggle);
-  const sortedByPct = [...active].sort((a, b) => b.deltaPct - a.deltaPct);
-  const rankMap = new Map<RegionId, number>();
-  sortedByPct.forEach((r, idx) => rankMap.set(r.region.id, idx + 1));
-
-  const rows: RegionDeltaRow[] = baseRows.map((r) => ({
+  baseRows.sort((a, b) => b.deltaPct - a.deltaPct);
+  const rows: RegionDeltaRow[] = baseRows.map((r, idx) => ({
     ...r,
-    rank: r.excludedByToggle ? null : (rankMap.get(r.region.id) ?? null),
+    rank: idx + 1,
   }));
 
-  rows.sort((a, b) => {
-    if (a.excludedByToggle !== b.excludedByToggle) return a.excludedByToggle ? 1 : -1;
-    return b.deltaPct - a.deltaPct;
-  });
-
-  const maxAbsPct = Math.max(5, ...active.map((r) => Math.abs(r.deltaPct)));
-  const maxAbsPts = Math.max(2, ...active.map((r) => Math.abs(r.deltaPts)));
+  const maxAbsPct = Math.max(5, ...rows.map((r) => Math.abs(r.deltaPct)));
+  const maxAbsPts = Math.max(2, ...rows.map((r) => Math.abs(r.deltaPts)));
 
   return {
     rows,
@@ -361,12 +318,7 @@ export function getActiveFlagsForCell(
     if (f.id === 'flag-1' && year !== 2023) return false;
     if (f.id === 'flag-3' && year !== 2020 && year !== 2021) return false;
     if (f.id === 'flag-5') {
-      const isCaragaRepeat =
-        regionId === 16 && (year === 2011 || year === 2012 || year === 2016 || year === 2017);
-      const isMimaropaRepeat =
-        regionId === 17 && (year === 2011 || year === 2012 || year === 2016 || year === 2017);
-      const isBarmmRepeat = regionId === 15 && (year === 2016 || year === 2017);
-      return isCaragaRepeat || isMimaropaRepeat || isBarmmRepeat;
+      return (regionId === 15 || regionId === 16 || regionId === 17) && (year === 2016 || year === 2017);
     }
     return regionMatch && yearMatch;
   });
@@ -390,25 +342,10 @@ export function getActiveFlagsForSpan(
   });
 }
 
-export function getFlagsForYearOverview(year: BurdenYear): DataFlag[] {
-  const ids = new Set<string>();
-  const out: DataFlag[] = [];
-  for (const reg of housingDataset.regions) {
-    for (const f of getActiveFlagsForCell('housingBurden', reg.id, year)) {
-      if (!ids.has(f.id)) {
-        ids.add(f.id);
-        out.push(f);
-      }
-    }
-  }
-  return out;
-}
-
-export function getBurdenDomain(excludeNcr: boolean): [number, number] {
+export function getBurdenDomain(): [number, number] {
   const values: number[] = [];
   for (const reg of housingDataset.regions) {
-    if (excludeNcr && reg.id === 13) continue;
-    for (const year of housingDataset.metadata.burdenYears) {
+    for (const year of housingDataset.metadata.panelYears) {
       values.push(getBurdenValue(reg.id, year));
     }
   }
@@ -419,31 +356,26 @@ export function getBurdenDomain(excludeNcr: boolean): [number, number] {
 
 export function getRegionBurdenTrajectory(
   regionId: RegionId
-): Array<{ year: BurdenYear; value: number; meanAll: number; meanExclNcr: number }> {
-  return housingDataset.metadata.burdenYears.map((year) => ({
+): Array<{ year: BurdenYear; value: number; meanAll: number }> {
+  return housingDataset.metadata.panelYears.map((year) => ({
     year,
     value: getBurdenValue(regionId, year),
-    meanAll: getBurdenAggregate(year, false).simpleMean,
-    meanExclNcr: getBurdenAggregate(year, true).simpleMean,
+    meanAll: getBurdenAggregate(year).simpleMean,
   }));
 }
 
 export interface ExplorerPoint {
-  year: number;
+  year: PanelYear;
   value: number | null;
   simpleMean: number;
   meanN: number;
   flags: DataFlag[];
 }
 
-export function getRegionMetricSeries(
-  regionId: RegionId,
-  metric: MetricKey,
-  excludeNcr: boolean
-): ExplorerPoint[] {
+export function getRegionMetricSeries(regionId: RegionId, metric: MetricKey): ExplorerPoint[] {
   const years = getMetricYears(metric);
   return years.map((year) => {
-    const agg = getMetricAggregate(metric, year, excludeNcr);
+    const agg = getMetricAggregate(metric, year);
     return {
       year,
       value: getMetricValue(metric, regionId, year),
@@ -492,22 +424,18 @@ function computeOlsFit(points: ReadonlyArray<{ x: number; y: number }>): LinearT
 
 export function getScatterDataset(
   covariate: Exclude<MetricKey, 'housingBurden'>,
-  scope: 'pooled' | PanelYear,
-  excludeNcr: boolean
+  scope: 'pooled' | PanelYear
 ): {
   points: ScatterObservation[];
-  allPoints: ScatterObservation[];
-  trendAll: LinearTrend | null;
-  trendExclNcr: LinearTrend | null;
+  trend: LinearTrend | null;
   pooledCorr: CorrelationStat;
   activeCorr: CorrelationStat;
-  yearlyCorrs: Array<{ year: PanelYear; rAllValid: number; rExclNcr: number }>;
-  hasNonPositiveX: boolean;
+  yearlyCorrs: Array<{ year: PanelYear; r: number; n: number }>;
 } {
   const years: PanelYear[] =
     scope === 'pooled' ? housingDataset.metadata.panelYears : [scope];
 
-  const allPoints: ScatterObservation[] = [];
+  const points: ScatterObservation[] = [];
   for (const year of years) {
     for (const region of housingDataset.regions) {
       const x = getMetricValue(covariate, region.id, year);
@@ -523,7 +451,7 @@ export function getScatterDataset(
         seen.add(f.id);
         return true;
       });
-      allPoints.push({
+      points.push({
         key: `${region.id}-${year}`,
         region,
         year,
@@ -533,9 +461,6 @@ export function getScatterDataset(
       });
     }
   }
-
-  const pointsExclNcr = allPoints.filter((p) => p.region.id !== 13);
-  const points = excludeNcr ? pointsExclNcr : allPoints;
 
   const pooledCorr = housingDataset.correlations.pooled.find((c) => c.metric === covariate);
   if (!pooledCorr) {
@@ -554,24 +479,19 @@ export function getScatterDataset(
     );
     return {
       year: yr,
-      rAllValid: entry?.rAllValid ?? 0,
-      rExclNcr: entry?.rExclNcr ?? 0,
+      r: entry?.r ?? 0,
+      n: entry?.n ?? 17,
     };
   });
 
-  const hasNonPositiveX = allPoints.some((p) => p.x <= 0);
-  const trendAll = computeOlsFit(allPoints);
-  const trendExclNcr = computeOlsFit(pointsExclNcr);
+  const trend = computeOlsFit(points);
 
   return {
     points,
-    allPoints,
-    trendAll,
-    trendExclNcr,
+    trend,
     pooledCorr,
     activeCorr,
     yearlyCorrs,
-    hasNonPositiveX,
   };
 }
 
@@ -588,37 +508,31 @@ export interface PanelSummaryStatRow {
   note: string;
 }
 
-export function getPanelSummaryStats(excludeNcr: boolean): PanelSummaryStatRow[] {
+export function getPanelSummaryStats(): PanelSummaryStatRow[] {
   const specs: Array<{ metric: MetricKey; label: string; yearsLabel: string; note: string }> = [
     {
       metric: 'housingBurden',
-      label: 'Housing Burden (2013–2023 panel)',
+      label: 'Housing Burden (2013–2023)',
       yearsLabel: '2013–2023',
-      note: '2023 values identical to 2022 across all regions; smooth FIES intervals',
+      note: 'FIES survey years: 2015, 2018, 2021; 2022–2023 identical across all 17 regions',
     },
     {
       metric: 'grdpPerCapita',
-      label: 'GRDP per Capita (excl. Ilocos)',
+      label: 'GRDP per Capita (₱, current prices)',
       yearsLabel: '2013–2023',
-      note: 'Region I (Ilocos) excluded (+1/yr placeholder); units as supplied',
+      note: 'Region I (Ilocos) excluded (+1/yr placeholder); n = 16 regions (176 region-years)',
     },
     {
       metric: 'realGrdp',
-      label: 'Real GRDP (Regional Total)',
+      label: 'Real GRDP (thousand ₱, constant 2018)',
       yearsLabel: '2013–2023',
-      note: 'All regions included; units as supplied',
-    },
-    {
-      metric: 'inflation',
-      label: 'Regional Inflation Rate',
-      yearsLabel: '2013–2023',
-      note: 'Includes NCR 2015 = -0.1 (sole negative observation)',
+      note: 'All 17 regions included (187 region-years)',
     },
     {
       metric: 'population',
-      label: 'Projected Mid-Year Population',
+      label: 'Total Population (persons)',
       yearsLabel: '2013–2023',
-      note: 'Post-NIR boundaries affect Regions VI & VII; piecewise-linear Census series',
+      note: 'Post-NIR 2024 Census boundaries affect Regions VI & VII; piecewise-linear Census series',
     },
   ];
 
@@ -626,7 +540,6 @@ export function getPanelSummaryStats(excludeNcr: boolean): PanelSummaryStatRow[]
     const vals: number[] = [];
     for (const yr of housingDataset.metadata.panelYears) {
       for (const reg of housingDataset.regions) {
-        if (excludeNcr && reg.id === 13) continue;
         const v = getMetricValue(spec.metric, reg.id, yr);
         if (v !== null) vals.push(v);
       }
@@ -654,9 +567,4 @@ export function getPanelSummaryStats(excludeNcr: boolean): PanelSummaryStatRow[]
       note: spec.note,
     };
   });
-}
-
-export function describeRegionPair(regionId: RegionId): string {
-  const r = getRegionMeta(regionId);
-  return `${r.name} (${r.code}, FIES ID ${r.id})`;
 }

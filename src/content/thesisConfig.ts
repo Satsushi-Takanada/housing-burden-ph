@@ -1,13 +1,9 @@
 /**
  * CENTRALIZED THESIS CONFIGURATION
  * ---------------------------------------------------------------------------
- * Edit this single file to update all author-supplied thesis prose, metadata,
- * variable definitions, econometric model results, citation settings, and
- * references without touching any React component.
- *
- * Any string containing "[I WILL FILL IN]" is automatically detected by the UI
- * and displayed with a clear scholarly "Author text pending" badge so draft
- * fields are never mistaken for finalized claims.
+ * Active study period: 2013–2023 (11 years × 17 Philippine regions = 187 observations).
+ * Active variables: Housing Burden, GRDP per capita, Real GRDP, Total Population.
+ * Regional Inflation was excluded from the website and final study specification.
  */
 
 import type { MetricKey } from '../types/data';
@@ -32,7 +28,6 @@ export interface VariableDoc {
   shortLabel: string;
   workbookSource: string;
   yearsLabel: string;
-  /** Until confirmed by author, strictly labelled "as supplied" */
   unitDisplay: string;
   unitConfirmed: boolean;
   definition: string;
@@ -42,7 +37,6 @@ export interface VariableDoc {
 export interface RegressionCoefficientRow {
   variableLabel: string;
   variableNote?: string;
-  /** Keys match column IDs in EconometricTableConfig.columns */
   values: Record<string, { estimate: string; stdError?: string }>;
 }
 
@@ -115,9 +109,9 @@ export interface ThesisConfig {
 export const thesisConfig: ThesisConfig = {
   meta: {
     siteShortTitle: 'PH Housing Burden',
-    thesisTitle: 'Regional Housing Burden in the Philippines, 2009–2023',
+    thesisTitle: 'Regional Housing Burden in the Philippines, 2013–2023',
     subtitle:
-      'Interactive overview of housing burden across all 17 Philippine regions (2009–2023) and how it relates to regional output, inflation, and population (2013–2023).',
+      'Interactive overview of housing burden across all 17 Philippine regions (2013–2023) alongside GRDP per capita, Real GRDP, and Total Population.',
     author: '[I WILL FILL IN — Author Full Name]',
     coAuthors: '',
     institution: '[I WILL FILL IN — University / Institution]',
@@ -125,8 +119,8 @@ export const thesisConfig: ThesisConfig = {
     degreeProgram: 'Bachelor of Science in Accounting',
     adviser: '[I WILL FILL IN — Thesis Adviser]',
     defenseDate: '[I WILL FILL IN — Month Year]',
-    version: '1.0.0',
-    siteUrl: '[I WILL FILL IN — Deployed Vercel URL]',
+    version: '2.0.0',
+    siteUrl: 'https://housing-burden-ph.vercel.app',
   },
 
   citation: {
@@ -138,8 +132,8 @@ export const thesisConfig: ThesisConfig = {
   researchQuestion: {
     primary: '[I WILL FILL IN — Primary thesis research question]',
     subQuestions: [
-      '[I WILL FILL IN — Sub-question 1: e.g., spatial and temporal variation across the 17 Philippine regions, 2009–2023]',
-      '[I WILL FILL IN — Sub-question 2: e.g., relationship with regional economic output, inflation, and demographic scale, 2013–2023]',
+      '[I WILL FILL IN — Sub-question 1: spatial and temporal variation across the 17 Philippine regions, 2013–2023]',
+      '[I WILL FILL IN — Sub-question 2: relationship with GRDP per capita, Real GRDP, and regional population, 2013–2023]',
     ],
   },
 
@@ -163,18 +157,10 @@ export const thesisConfig: ThesisConfig = {
     {
       id: 'h3',
       code: 'H3',
-      variable: 'inflation',
-      expectedRelationship: '[I WILL FILL IN — Expected sign / direction]',
-      statement:
-        '[I WILL FILL IN — Hypothesis linking regional inflation to regional housing burden]',
-    },
-    {
-      id: 'h4',
-      code: 'H4',
       variable: 'population',
       expectedRelationship: '[I WILL FILL IN — Expected sign / direction]',
       statement:
-        '[I WILL FILL IN — Hypothesis linking regional population scale to regional housing burden]',
+        '[I WILL FILL IN — Hypothesis linking total regional population to regional housing burden]',
     },
   ],
 
@@ -183,20 +169,20 @@ export const thesisConfig: ThesisConfig = {
       key: 'housingBurden',
       label: 'Housing Burden',
       shortLabel: 'Housing Burden',
-      workbookSource: 'With GRDP per capita, Table 1 (rows 2–17)',
-      yearsLabel: '2009–2023 (15 years)',
+      workbookSource: 'With GRDP per capita, Table 1 (rows 7–17)',
+      yearsLabel: '2013–2023 (11 years)',
       unitDisplay: 'Index',
       unitConfirmed: false,
       definition:
-        '[I WILL FILL IN — Exact operational definition, formula, numerator/denominator, and base period of the Housing Burden index]',
+        'Regional housing burden index across all 17 Philippine regions (FIES IDs 1–17), derived from PSA Family Income and Expenditure Survey (FIES) series.',
       constructionNote:
-        'Workbook values span 2009–2023 across 17 FIES regions. Intermediate years within 3-year FIES intervals (2009–2012, 2012–2015, 2015–2018, 2018–2021) move smoothly, and 2023 values are identical to 2022 across all 17 regions.',
+        'Within 2013–2023, FIES survey years are 2015, 2018, and 2021; inter-survey years are estimated and 2023 values are identical to 2022 across all 17 regions.',
     },
     grdpPerCapita: {
       key: 'grdpPerCapita',
       label: 'GRDP per Capita',
       shortLabel: 'GRDP per capita',
-      workbookSource: 'With GRDP per capita, Table 2 (rows 19–30)',
+      workbookSource: 'With GRDP per capita, Table 2 (rows 20–30)',
       yearsLabel: '2013–2023 (11 years)',
       unitDisplay: '₱, current prices',
       unitConfirmed: true,
@@ -209,7 +195,7 @@ export const thesisConfig: ThesisConfig = {
       key: 'realGrdp',
       label: 'Real GRDP',
       shortLabel: 'Real GRDP',
-      workbookSource: 'With Real GRDP, Table 2 (rows 19–30)',
+      workbookSource: 'With Real GRDP, Table 2 (rows 20–30)',
       yearsLabel: '2013–2023 (11 years)',
       unitDisplay: '₱, constant 2018 prices',
       unitConfirmed: true,
@@ -218,29 +204,16 @@ export const thesisConfig: ThesisConfig = {
       constructionNote:
         'Includes all 17 regions. Workbook values are in thousand pesos (e.g., 4,339,858,704 thousand pesos = ₱4.34 trillion).',
     },
-    inflation: {
-      key: 'inflation',
-      label: 'Regional Inflation Rate',
-      shortLabel: 'Inflation Rate',
-      workbookSource: 'inflation rate sheet (rows 1–12; matches With GRDP per capita rows 32–43)',
-      yearsLabel: '2013–2023 (11 years)',
-      unitDisplay: 'Annual %',
-      unitConfirmed: false,
-      definition:
-        '[I WILL FILL IN — Confirm CPI basket base year and whether values are annual headline CPI inflation rates (%) per region]',
-      constructionNote:
-        'Contains one negative observation: NCR in 2015 (-0.1). Linear scales and log-transform options handle non-positive values explicitly without silent omission.',
-    },
     population: {
       key: 'population',
       label: 'Total Population',
       shortLabel: 'Population',
-      workbookSource: 'With GRDP per capita, Projected Mid-Year Population table (rows 46–57)',
+      workbookSource: 'With GRDP per capita, Projected Mid-Year Population table (rows 47–57)',
       yearsLabel: '2013–2023 (11 years)',
       unitDisplay: 'Persons',
       unitConfirmed: true,
       definition:
-        '[I WILL FILL IN — Confirm census benchmark dates (2010, 2015, 2020, 2024) and interpolation convention]',
+        'Projected mid-year regional population (persons), benchmarked to the 2015 and 2020 PSA Population Censuses within 2013–2023.',
       constructionNote:
         'Piecewise linearly interpolated between census benchmark years. Reflects post-NIR 2024 Census boundaries, leaving Western Visayas (Region VI) and Central Visayas (Region VII) with smaller footprints than their pre-NIR Housing Burden and GRDP series.',
     },
@@ -248,13 +221,13 @@ export const thesisConfig: ThesisConfig = {
 
   methodologyAuthorSections: {
     researchDesign:
-      '[I WILL FILL IN — Describe overall thesis research design, panel scope (17 regions x 11 years, 2013–2023), and why regional panel analysis is appropriate]',
+      '[I WILL FILL IN — Describe overall thesis research design, balanced panel scope (17 regions x 11 years, 2013–2023), and why regional panel analysis is appropriate]',
     dataSourcesProvenance:
-      '[I WILL FILL IN — Document primary statistical agency sources (e.g., PSA FIES, Regional Accounts, CPI, Census of Population) and extraction dates]',
+      '[I WILL FILL IN — Document primary statistical agency sources (PSA FIES, Regional Accounts, Census of Population) and extraction dates]',
     econometricSpecification:
-      '[I WILL FILL IN — Specify formal panel regression equation(s), functional form (level vs. log-log), fixed/random effects choice, and standard-error clustering]',
+      '[I WILL FILL IN — Specify formal panel regression equation(s) using Housing Burden, GRDP per capita, Real GRDP, and Total Population]',
     sensitivityChecks:
-      '[I WILL FILL IN — Document robustness checks: e.g., excluding NCR, excluding Ilocos in GRDP per capita models, using Real GRDP vs. GRDP per capita, restricting to FIES benchmark years, and checking NIR boundary sensitivity]',
+      '[I WILL FILL IN — Document robustness checks: excluding Ilocos in GRDP per capita models, Real GRDP vs. GRDP per capita, restricting to FIES survey years (2015, 2018, 2021), and NIR boundary checks]',
   },
 
   limitationsAuthorNotes: [
@@ -266,19 +239,18 @@ export const thesisConfig: ThesisConfig = {
       tableNumber: 'Table 1',
       title: 'Panel Regression Estimates of Regional Housing Burden (2013–2023)',
       subtitle:
-        'Publication-ready template for balanced regional panel specifications (N = 17 regions x 11 years = 187 region-years; or 176 excluding Ilocos in GRDPpc models). Populate estimates in src/content/thesisConfig.ts.',
+        'Publication-ready template for balanced regional panel specifications (N = 17 regions x 11 years = 187 region-years; or 176 excluding Ilocos in GRDP per capita models).',
       dependentVariable: 'Housing Burden Index (or ln Housing Burden) [I WILL FILL IN]',
       panelStructure: 'Balanced regional panel, i = 1..17 (FIES IDs), t = 2013..2023',
       sampleNote:
-        'Note: Flagged observations (2023 carry-forward, Ilocos GRDPpc placeholder, NIR population boundary shift in Regions VI & VII, and FIES/Census interpolation) should be addressed in robustness columns.',
+        'Note: Regional Inflation was excluded from the final study specification due to statistical insignificance. Active 2013–2023 flags (2022–2023 identical values, Ilocos GRDPpc placeholder, Ilocos 2020/2021 repeat, MIMAROPA 2014 spike, 2016–2017 repeats, and NIR population boundary mismatch) are documented in Method & Data.',
       estimationNotes:
-        '[I WILL FILL IN — State estimator details, clustered/Driscoll-Kraay/Newey-West standard errors in parentheses, and exact sample exclusions per column.]',
+        '[I WILL FILL IN — State estimator details, clustered standard errors in parentheses, and exact sample per column.]',
       columns: [
         { id: 'm1', label: '(1) Pooled OLS', sublabel: 'Baseline' },
         { id: 'm2', label: '(2) Fixed Effects', sublabel: 'Region FE' },
         { id: 'm3', label: '(3) Two-Way FE', sublabel: 'Region + Year FE' },
         { id: 'm4', label: '(4) Random Effects', sublabel: 'GLS' },
-        { id: 'm5', label: '(5) Robustness', sublabel: 'Excl. NCR / Alt.' },
       ],
       coefficients: [
         {
@@ -289,7 +261,6 @@ export const thesisConfig: ThesisConfig = {
             m2: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
             m3: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
             m4: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
-            m5: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
           },
         },
         {
@@ -300,18 +271,6 @@ export const thesisConfig: ThesisConfig = {
             m2: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
             m3: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
             m4: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
-            m5: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
-          },
-        },
-        {
-          variableLabel: 'Regional Inflation',
-          variableNote: 'Includes NCR 2015 = -0.1 (keep in levels)',
-          values: {
-            m1: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
-            m2: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
-            m3: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
-            m4: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
-            m5: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
           },
         },
         {
@@ -322,7 +281,6 @@ export const thesisConfig: ThesisConfig = {
             m2: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
             m3: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
             m4: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
-            m5: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
           },
         },
         {
@@ -332,27 +290,25 @@ export const thesisConfig: ThesisConfig = {
             m2: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
             m3: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
             m4: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
-            m5: { estimate: '[I WILL FILL IN]', stdError: '([SE])' },
           },
         },
       ],
       diagnostics: [
         {
           label: 'Region Fixed Effects',
-          values: { m1: 'No', m2: 'Yes', m3: 'Yes', m4: 'No', m5: '[I WILL FILL IN]' },
+          values: { m1: 'No', m2: 'Yes', m3: 'Yes', m4: 'No' },
         },
         {
           label: 'Year Fixed Effects',
-          values: { m1: 'No', m2: 'No', m3: 'Yes', m4: 'No', m5: '[I WILL FILL IN]' },
+          values: { m1: 'No', m2: 'No', m3: 'Yes', m4: 'No' },
         },
         {
           label: 'Observations (N)',
           values: {
-            m1: '[I WILL FILL IN]',
-            m2: '[I WILL FILL IN]',
-            m3: '[I WILL FILL IN]',
-            m4: '[I WILL FILL IN]',
-            m5: '[I WILL FILL IN]',
+            m1: '187 (or 176)',
+            m2: '187 (or 176)',
+            m3: '187 (or 176)',
+            m4: '187 (or 176)',
           },
         },
         {
@@ -362,7 +318,6 @@ export const thesisConfig: ThesisConfig = {
             m2: '17 (or 16)',
             m3: '17 (or 16)',
             m4: '17 (or 16)',
-            m5: '16 (or 15)',
           },
         },
         {
@@ -372,7 +327,6 @@ export const thesisConfig: ThesisConfig = {
             m2: '[I WILL FILL IN]',
             m3: '[I WILL FILL IN]',
             m4: '[I WILL FILL IN]',
-            m5: '[I WILL FILL IN]',
           },
         },
         {
@@ -382,7 +336,6 @@ export const thesisConfig: ThesisConfig = {
             m2: '[I WILL FILL IN]',
             m3: '[I WILL FILL IN]',
             m4: '[I WILL FILL IN]',
-            m5: '[I WILL FILL IN]',
           },
         },
         {
@@ -392,47 +345,6 @@ export const thesisConfig: ThesisConfig = {
             m2: '[I WILL FILL IN]',
             m3: '—',
             m4: '[I WILL FILL IN]',
-            m5: '—',
-          },
-        },
-        {
-          label: 'Breusch-Pagan / Modified Wald (Heteroskedasticity)',
-          values: {
-            m1: '[I WILL FILL IN]',
-            m2: '[I WILL FILL IN]',
-            m3: '[I WILL FILL IN]',
-            m4: '[I WILL FILL IN]',
-            m5: '[I WILL FILL IN]',
-          },
-        },
-        {
-          label: 'Wooldridge test (AR(1) Serial Correlation)',
-          values: {
-            m1: '—',
-            m2: '[I WILL FILL IN]',
-            m3: '[I WILL FILL IN]',
-            m4: '—',
-            m5: '[I WILL FILL IN]',
-          },
-        },
-        {
-          label: 'Pesaran CD (Cross-Sectional Dependence)',
-          values: {
-            m1: '—',
-            m2: '[I WILL FILL IN]',
-            m3: '[I WILL FILL IN]',
-            m4: '[I WILL FILL IN]',
-            m5: '[I WILL FILL IN]',
-          },
-        },
-        {
-          label: 'Mean / Max VIF',
-          values: {
-            m1: '[I WILL FILL IN]',
-            m2: '—',
-            m3: '—',
-            m4: '—',
-            m5: '[I WILL FILL IN]',
           },
         },
       ],
@@ -445,31 +357,32 @@ export const thesisConfig: ThesisConfig = {
       id: 'ref-workbook',
       category: 'Primary Data',
       citationText:
-        'Author-compiled thesis dataset workbook: All Data for Housing Burden.xlsx (17 Philippine regions, 2009–2023). [I WILL FILL IN — Add exact PSA FIES, GRDP, CPI, and Census citations below]',
+        'Author-compiled thesis dataset workbook: All Data for Housing Burden.xlsx (17 Philippine regions, balanced 2013–2023 panel).',
     },
     {
-      id: 'ref-placeholder-1',
+      id: 'ref-psa-fies',
       category: 'Primary Data',
       citationText:
-        '[I WILL FILL IN — Philippine Statistics Authority (PSA). Family Income and Expenditure Survey (FIES) 2009, 2012, 2015, 2018, 2021, 2023.]',
+        'Philippine Statistics Authority (PSA). Family Income and Expenditure Survey (FIES) series (2015, 2018, 2021).',
     },
     {
-      id: 'ref-placeholder-2',
+      id: 'ref-psa-grdp',
       category: 'Primary Data',
       citationText:
-        '[I WILL FILL IN — Philippine Statistics Authority (PSA). Gross Regional Domestic Product (GRDP) and Regional Inflation Series, 2013–2023.]',
+        'Philippine Statistics Authority (PSA). Gross Regional Domestic Product (GRDP) and GRDP per Capita, 2013–2023.',
     },
     {
-      id: 'ref-placeholder-3',
+      id: 'ref-psa-pop',
       category: 'Primary Data',
       citationText:
-        '[I WILL FILL IN — Philippine Statistics Authority (PSA). Census of Population and Housing (2010, 2015, 2020, 2024).]',
+        'Philippine Statistics Authority (PSA). Census of Population and Housing (2015, 2020, 2024) and Mid-Year Regional Population Projections.',
     },
     {
-      id: 'ref-placeholder-4',
-      category: 'Literature',
+      id: 'ref-boundaries',
+      category: 'Primary Data',
       citationText:
-        '[I WILL FILL IN — Add peer-reviewed literature, housing affordability references, and econometric methodology citations here.]',
+        'Faeldon, J. (2023). Philippines Administrative Boundaries JSON Maps (Release 2023-4q, MIT License), derived from NAMRIA & PSA via UN OCHA Philippines COD-AB (CC BY-IGO).',
+      url: 'https://github.com/faeldon/philippines-json-maps/releases/tag/2023-4q',
     },
   ],
 };
